@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { InteractionsProvider } from "@/providers/InteractionsProvider";
@@ -8,8 +8,15 @@ import { DynamicFavicon } from "@/components/DynamicFavicon";
 import { Toaster } from "sonner";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { CookieConsentBanner } from "@/components/layout/CookieConsentBanner";
+import { PwaProvider } from "@/components/pwa/PwaProvider";
 import { BrandProvider } from "@/providers/BrandProvider";
 import { getSiteSettings } from "@/lib/settings";
+
+export const viewport: Viewport = {
+  themeColor: "#09090b",
+  width: "device-width",
+  initialScale: 1,
+};
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://garzacasas.com'
 
@@ -67,6 +74,11 @@ export const metadata: Metadata = {
       { url: '/site-icon-default.png', sizes: '180x180', type: 'image/png' },
     ],
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Garza Casas',
+  },
 };
 
 export default async function RootLayout({
@@ -95,6 +107,7 @@ export default async function RootLayout({
               {children}
               <ComparisonTray />
               <CookieConsentBanner />
+              <PwaProvider />
               <Toaster position="top-right" richColors />
             </SearchProvider>
           </InteractionsProvider>
