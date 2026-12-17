@@ -71,7 +71,7 @@ export const metadata: Metadata = {
     ],
     shortcut: '/favicon.ico',
     apple: [
-      { url: '/site-icon-default.png', sizes: '180x180', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
     ],
   },
   appleWebApp: {
@@ -96,7 +96,7 @@ export default async function RootLayout({
     <html lang="es">
       <head>
         <link rel="icon" href={siteIconUrl || "/favicon.ico"} sizes="any" />
-        <link rel="apple-touch-icon" href={siteIconUrl || "/site-icon-default.png"} />
+        <link rel="apple-touch-icon" href={siteIconUrl || "/icons/icon-512x512.png"} />
       </head>
       <body className={`${montserrat.variable} font-montserrat antialiased bg-white text-zinc-950 transition-colors duration-300`}>
         <DynamicFavicon initialFaviconUrl={siteIconUrl} />
