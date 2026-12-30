@@ -1,4 +1,30 @@
 import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase-server'
+
+const ALLOWED_MAPS_HOSTS = new Set([
+    'maps.app.goo.gl',
+    'goo.gl',
+    'www.google.com',
+    'google.com',
+    'maps.google.com',
+    'www.google.com.mx',
+    'google.com.mx',
+])
+
+const SHORT_MAPS_HOSTS = new Set(['maps.app.goo.gl', 'goo.gl'])
+
+function parseAllowedGoogleMapsUrl(rawUrl: string): URL | null {
+    try {
+        const parsed = new URL(rawUrl.trim())
+        if (parsed.protocol !== 'https:') return null
+        const host = parsed.hostname.toLowerCase()
+        if (!ALLOWED_MAPS_HOSTS.has(host)) return null
+        if (host === 'goo.gl' && !parsed.pathname.startsWith('/maps')) return null
+        return parsed
+    } catch {
+        return null
+    }
+}
 
 /**
  * Endpoint de Geocodificación y Extracción de Coordenadas
@@ -8,6 +34,19 @@ import { NextResponse } from 'next/server'
  */
 export async function GET(req: Request) {
     try {
+        const supabase = await createClient()
+        const {
+            data: { user },
+            error: authError,
+        } = await supabase.auth.getUser()
+
+        if (authError || !user) {
+            return NextResponse.json(
+                { success: false, message: 'No autenticado.' },
+                { status: 401 }
+            )
+        }
+
         const { searchParams } = new URL(req.url)
         const query = searchParams.get('q')?.trim() || ''
         const colonia = searchParams.get('colonia')?.trim() || ''
@@ -16,10 +55,11 @@ export async function GET(req: Request) {
         const cp = searchParams.get('cp')?.trim() || ''
 
         // -------------------------------------------------------------
-        // CASO 1: Es una URL de Google Maps o enlace compartido
+        // CASO 1: Es una URL válida y permitida de Google Maps
         // -------------------------------------------------------------
-        if (query.includes('google.com/maps') || query.includes('maps.app.goo.gl') || query.includes('goo.gl/maps')) {
-            const coords = await extraerCoordenadasDeUrl(query)
+        const parsedMapsUrl = query ? parseAllowedGoogleMapsUrl(query) : null
+        if (parsedMapsUrl) {
+            const coords = await extraerCoordenadasDeUrl(parsedMapsUrl)
             if (coords) {
                 return NextResponse.json({
                     success: true,
@@ -104,17 +144,34 @@ export async function GET(req: Request) {
 }
 
 /**
- * Helper para resolver enlaces cortos y extraer latitud/longitud
+ * Helper para resolver enlaces cortos de Google Maps de forma segura (anti-SSRF)
+ * validando cada salto de redirección contra la lista blanca de dominios.
  */
-async function extraerCoordenadasDeUrl(rawUrl: string): Promise<{ lat: number; lng: number } | null> {
+async function extraerCoordenadasDeUrl(initialUrl: URL): Promise<{ lat: number; lng: number } | null> {
     try {
-        let finalUrl = rawUrl.trim()
+        let currentUrl = initialUrl
 
-        // Si es enlace corto maps.app.goo.gl, seguir redirect
-        if (finalUrl.includes('goo.gl')) {
-            const resp = await fetch(finalUrl, { method: 'HEAD', redirect: 'follow' })
-            finalUrl = resp.url
+        if (SHORT_MAPS_HOSTS.has(currentUrl.hostname.toLowerCase())) {
+            for (let hop = 0; hop < 3; hop++) {
+                const resp = await fetch(currentUrl.toString(), {
+                    method: 'HEAD',
+                    redirect: 'manual',
+                    signal: AbortSignal.timeout(5000),
+                })
+
+                const location = resp.headers.get('location')
+                if (!location || resp.status < 300 || resp.status >= 400) break
+
+                const nextRaw = new URL(location, currentUrl).toString()
+                const validatedNext = parseAllowedGoogleMapsUrl(nextRaw)
+                if (!validatedNext) return null
+                currentUrl = validatedNext
+
+                if (!SHORT_MAPS_HOSTS.has(currentUrl.hostname.toLowerCase())) break
+            }
         }
+
+        const finalUrl = currentUrl.toString()
 
         // Patrón 1: @lat,lng,zoom (ej: /@20.346492,-102.035891,17z)
         const matchAt = finalUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)

@@ -12,6 +12,14 @@ import Link from 'next/link'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { Suspense } from 'react'
 
+function sanitizeNextPath(next: string | null): string | null {
+    if (!next) return null
+    if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\') || /[\r\n]/.test(next)) {
+        return null
+    }
+    return next
+}
+
 function LoginForm() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -21,8 +29,8 @@ function LoginForm() {
     const searchParams = useSearchParams()
     const supabase = createClient()
 
-    // Leer el parámetro ?next= para redirigir después del login
-    const nextPath = searchParams.get('next') || '/dashboard'
+    // Leer el parámetro ?next= validado (solo rutas internas) para redirigir después del login
+    const nextPath = sanitizeNextPath(searchParams.get('next')) || '/dashboard'
     // Leer mensaje de error del callback (link expirado, etc.)
     const errorParam = searchParams.get('error')
     const errorDescription = searchParams.get('description')
@@ -47,7 +55,7 @@ function LoginForm() {
                     .eq('id', user.id)
                     .maybeSingle()
 
-                const target = searchParams.get('next')
+                const target = sanitizeNextPath(searchParams.get('next'))
                     || (profile?.role === 'admin' ? '/admin' : '/dashboard')
 
                 window.location.assign(target)
@@ -86,7 +94,7 @@ function LoginForm() {
             // 1) Si viene parámetro ?next=... se respeta (ej. /admin/cms)
             // 2) Si es admin sin next explícito -> /admin
             // 3) Si es agente / usuario regular -> /dashboard
-            const nextParam = searchParams.get('next')
+            const nextParam = sanitizeNextPath(searchParams.get('next'))
             const destination = nextParam || (profile?.role === 'admin' ? '/admin' : '/dashboard')
 
             // Usar window.location.assign para garantizar que las cookies de sesión

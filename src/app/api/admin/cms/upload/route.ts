@@ -39,10 +39,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Permisos insuficientes de administrador.' }, { status: 403 })
         }
 
-        // 2. Extraer archivo y prefijo del FormData
+        // 2. Extraer archivo y prefijo sanitizado del FormData
         const formData = await req.formData()
         const file = formData.get('file') as File | null
-        const prefix = (formData.get('prefix') as string) || 'asset'
+        const rawPrefix = String(formData.get('prefix') || 'asset')
+        const prefix = rawPrefix.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'asset'
 
         if (!file) {
             return NextResponse.json({ error: 'No se envió ningún archivo.' }, { status: 400 })
@@ -53,12 +54,12 @@ export async function POST(req: NextRequest) {
         }
 
         const ext = (file.name.split('.').pop() || '').toLowerCase()
-        const mime = file.type || ''
+        const mime = (file.type || '').toLowerCase()
 
-        const isValidMime = mime && ALLOWED_MIME_TYPES.has(mime)
-        const isValidExt = ext && ALLOWED_EXTENSIONS.has(ext)
+        const isValidMime = Boolean(mime && ALLOWED_MIME_TYPES.has(mime))
+        const isValidExt = Boolean(ext && ALLOWED_EXTENSIONS.has(ext))
 
-        if (!isValidMime && !isValidExt) {
+        if (!isValidExt || (mime && !isValidMime)) {
             return NextResponse.json(
                 { error: `Tipo de archivo no permitido (${mime || ext}). Formatos aceptados: PNG, JPG, WEBP, SVG, ICO.` },
                 { status: 400 }

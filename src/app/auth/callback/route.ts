@@ -2,6 +2,14 @@ import { createClient } from '@/lib/supabase-server'
 import { NextResponse } from 'next/server'
 import { type NextRequest } from 'next/server'
 
+function sanitizeNextPath(next: string | null): string | null {
+    if (!next) return null
+    if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\') || /[\r\n]/.test(next)) {
+        return null
+    }
+    return next
+}
+
 // This route handles all Supabase email callback flows:
 // - Email confirmation (signup)
 // - Password recovery
@@ -20,6 +28,8 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get('type')
     const next = searchParams.get('next')
 
+    const safeNext = sanitizeNextPath(next)
+
     // Handle PKCE flow (code-based) — used by newer Supabase versions
     if (code) {
         const supabase = await createClient()
@@ -30,7 +40,7 @@ export async function GET(request: NextRequest) {
                 return NextResponse.redirect(`${origin}/reset-password`)
             }
             // For email confirmation, redirect to dashboard with welcome flag
-            return NextResponse.redirect(next ? `${origin}${next}` : `${origin}/dashboard?verified=true`)
+            return NextResponse.redirect(safeNext ? `${origin}${safeNext}` : `${origin}/dashboard?verified=true`)
         }
     }
 

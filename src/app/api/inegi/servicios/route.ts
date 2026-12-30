@@ -10,11 +10,16 @@ export async function GET(req: Request) {
         const { searchParams } = new URL(req.url)
         const lat = parseFloat(searchParams.get('lat') || '')
         const lng = parseFloat(searchParams.get('lng') || '')
-        const radio = parseInt(searchParams.get('radio') || '500')
+        const rawRadio = parseInt(searchParams.get('radio') || '500', 10)
+        const radio = Number.isFinite(rawRadio) ? Math.min(5000, Math.max(100, rawRadio)) : 500
 
-        if (isNaN(lat) || isNaN(lng)) {
+        if (
+            isNaN(lat) || isNaN(lng) ||
+            lat < -90 || lat > 90 ||
+            lng < -180 || lng > 180
+        ) {
             return NextResponse.json(
-                { error: 'Latitud y longitud son requeridas y deben ser números' },
+                { error: 'Latitud y longitud son requeridas y deben ser coordenadas válidas' },
                 { status: 400 }
             )
         }
@@ -22,13 +27,12 @@ export async function GET(req: Request) {
         const servicios = await getServiciosCercanos(lat, lng, radio)
         return NextResponse.json(servicios)
     } catch (error: any) {
-        console.error('[API Servicios] Error controlado:', error.message)
+        console.error('[API Servicios] Error controlado:', error?.message)
 
         return NextResponse.json(
-            { 
+            {
                 error: 'Servicios no disponibles temporalmente',
-                details: error.message,
-                fallback: true 
+                fallback: true
             },
             { status: 200 }
         )

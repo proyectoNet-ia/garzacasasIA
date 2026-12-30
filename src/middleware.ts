@@ -44,18 +44,35 @@ export async function middleware(request: NextRequest) {
             return NextResponse.redirect(url)
         }
 
-        if (isAdminRoute) {
-            const { data: profile } = await supabase
+        let profile: { role?: string | null; status?: string | null } | null = null
+        const { data: primaryProfile, error: profileError } = await supabase
+            .from('profiles')
+            .select('role, status')
+            .eq('id', user.id)
+            .single()
+
+        if (profileError) {
+            const { data: fallbackProfile } = await supabase
                 .from('profiles')
                 .select('role')
                 .eq('id', user.id)
                 .single()
+            profile = fallbackProfile ? { ...(fallbackProfile as any), status: 'active' } : null
+        } else {
+            profile = primaryProfile as any
+        }
 
-            if (profile?.role !== 'admin') {
-                const url = request.nextUrl.clone()
-                url.pathname = '/'
-                return NextResponse.redirect(url)
-            }
+        if (profile?.status === 'suspended') {
+            const url = request.nextUrl.clone()
+            url.pathname = '/login'
+            url.searchParams.set('error', 'cuenta-suspendida')
+            return NextResponse.redirect(url)
+        }
+
+        if (isAdminRoute && profile?.role !== 'admin') {
+            const url = request.nextUrl.clone()
+            url.pathname = '/'
+            return NextResponse.redirect(url)
         }
     }
 
