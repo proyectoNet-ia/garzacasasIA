@@ -14,20 +14,45 @@ export function ZoneExplorer() {
 
     useEffect(() => {
         async function fetchZones() {
-            const supabase = createClient()
+            const CACHE_KEY = 'gc_zone_counts_cache'
+            const CACHE_TTL_MS = 5 * 60 * 1000
 
-            // Consultar propiedades activas para calcular el conteo real
-            let propertyLocations: string[] = []
+            // Intentar leer conteos desde caché en sessionStorage (TTL 5 min)
+            let propertyLocations: string[] | null = null
             try {
-                const { data: propData } = await supabase
-                    .from('properties')
-                    .select('location')
-                    .eq('status', 'active')
-                if (propData) {
-                    propertyLocations = propData.map((p: any) => (p.location || '').toLowerCase())
+                const raw = sessionStorage.getItem(CACHE_KEY)
+                if (raw) {
+                    const parsed = JSON.parse(raw) as { locations: string[]; expiresAt: number }
+                    if (parsed.expiresAt > Date.now() && Array.isArray(parsed.locations)) {
+                        propertyLocations = parsed.locations
+                    }
                 }
-            } catch (err) {
-                console.error('Error fetching property counts:', err)
+            } catch {
+                // Ignorar errores de almacenamiento privado
+            }
+
+            if (!propertyLocations) {
+                propertyLocations = []
+                const supabase = createClient()
+                try {
+                    const { data: propData } = await supabase
+                        .from('properties')
+                        .select('location')
+                        .eq('status', 'active')
+                    if (propData) {
+                        propertyLocations = propData.map((p: any) => (p.location || '').toLowerCase())
+                        try {
+                            sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                                locations: propertyLocations,
+                                expiresAt: Date.now() + CACHE_TTL_MS,
+                            }))
+                        } catch {
+                            // Ignorar errores de cuota
+                        }
+                    }
+                } catch (err) {
+                    console.error('Error fetching property counts:', err)
+                }
             }
 
             const baseZones = [
@@ -135,6 +160,8 @@ export function ZoneExplorer() {
                                 <img
                                     src={zone.image_url}
                                     alt={zone.name}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent transition-opacity duration-700 group-hover:opacity-90" />

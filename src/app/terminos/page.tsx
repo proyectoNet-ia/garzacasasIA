@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: "Términos y Condiciones de Uso de la plataforma inmobiliaria Garza Casas.",
 }
 
-export const dynamic = "force-dynamic"
+export const revalidate = 300
 
 export default async function TerminosPage() {
     const contactConfig = await getSiteSettings("contact_config")

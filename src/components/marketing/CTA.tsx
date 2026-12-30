@@ -15,6 +15,8 @@ export function CTA() {
                     src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2000&auto=format&fit=crop"
                     alt="City Skyline"
                     fill
+                    sizes="100vw"
+                    quality={75}
                     className="object-cover opacity-30 blur-[2px] scale-110 motion-safe:animate-[pulse_10s_ease-in-out_infinite]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-zinc-950 via-zinc-950/40 to-zinc-950" />

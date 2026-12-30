@@ -58,46 +58,50 @@ export default function AdminAnalyticsPage() {
 
             if (!agentsData) return
 
-            // Fetch stats & leads for each agent
-            const { data: allLeads } = await supabase
-                .from('leads')
-                .select('agent_id')
+            // Fetch stats & leads in batch (elimina consultas N+1)
+            const agentIds = agentsData.map((a) => a.id)
+            const [{ data: allLeads }, { data: statsRows }] = await Promise.all([
+                supabase.from('leads').select('agent_id'),
+                agentIds.length > 0
+                    ? supabase
+                        .from('agent_stats_cache')
+                        .select('agent_id, total_properties, total_views, total_whatsapp_clicks, total_phone_clicks, total_favorites, avg_views_per_property')
+                        .in('agent_id', agentIds)
+                    : Promise.resolve({ data: [] as any[] }),
+            ])
 
             const leadsByAgent = (allLeads || []).reduce((acc: Record<string, number>, row: any) => {
                 if (row.agent_id) acc[row.agent_id] = (acc[row.agent_id] || 0) + 1
                 return acc
             }, {})
 
-            const agentsWithStats = await Promise.all(
-                agentsData.map(async (agent) => {
-                    const { data: statsCache } = await supabase
-                        .from('agent_stats_cache')
-                        .select('*')
-                        .eq('agent_id', agent.id)
-                        .single()
+            const statsByAgent = new Map<string, any>()
+            for (const row of statsRows || []) {
+                statsByAgent.set(row.agent_id, row)
+            }
 
-                    const stats = statsCache || {
-                        total_properties: 0,
-                        total_views: 0,
-                        total_whatsapp_clicks: 0,
-                        total_phone_clicks: 0,
-                        total_favorites: 0,
-                        avg_views_per_property: 0
-                    }
+            const agentsWithStats = agentsData.map((agent) => {
+                const stats = statsByAgent.get(agent.id) || {
+                    total_properties: 0,
+                    total_views: 0,
+                    total_whatsapp_clicks: 0,
+                    total_phone_clicks: 0,
+                    total_favorites: 0,
+                    avg_views_per_property: 0
+                }
 
-                    const totalInteractions = stats.total_whatsapp_clicks + stats.total_phone_clicks
-                    const engagementRate = stats.total_views > 0
-                        ? (totalInteractions / stats.total_views) * 100
-                        : 0
+                const totalInteractions = stats.total_whatsapp_clicks + stats.total_phone_clicks
+                const engagementRate = stats.total_views > 0
+                    ? (totalInteractions / stats.total_views) * 100
+                    : 0
 
-                    return {
-                        ...agent,
-                        ...stats,
-                        total_leads: leadsByAgent[agent.id] || 0,
-                        engagement_rate: engagementRate
-                    }
-                })
-            )
+                return {
+                    ...agent,
+                    ...stats,
+                    total_leads: leadsByAgent[agent.id] || 0,
+                    engagement_rate: engagementRate
+                }
+            })
 
             // Sort agents
             const sorted = agentsWithStats.sort((a, b) => {

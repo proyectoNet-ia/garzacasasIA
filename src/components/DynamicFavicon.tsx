@@ -38,29 +38,6 @@ export function DynamicFavicon({ initialFaviconUrl }: DynamicFaviconProps) {
         if (!faviconUrl) {
             fetchFavicon()
         }
-
-        // Suscribirse a cambios en tiempo real
-        const channel = supabase
-            .channel('site_settings_favicon')
-            .on(
-                'postgres_changes',
-                {
-                    event: 'UPDATE',
-                    schema: 'public',
-                    table: 'site_settings',
-                },
-                (payload) => {
-                    if (payload.new && 'site_icon_url' in payload.new) {
-                        const newUrl = payload.new.site_icon_url as string | null
-                        if (newUrl) setFaviconUrl(newUrl)
-                    }
-                }
-            )
-            .subscribe()
-
-        return () => {
-            supabase.removeChannel(channel)
-        }
     }, [])
 
     useEffect(() => {

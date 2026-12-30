@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://garzacasas.com'
 
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,

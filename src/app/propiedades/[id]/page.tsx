@@ -337,7 +337,7 @@ export default function PropertyDetailPage() {
                                                     activeImage === img ? "border-blue-600 ring-4 ring-blue-600/10 scale-105" : "border-transparent hover:border-zinc-300 opacity-70 hover:opacity-100"
                                                 )}
                                             >
-                                                <img src={img} className="h-full w-full object-cover" />
+                                                <img src={img} alt={`${property.title} ${idx + 1}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                                 <div className="absolute inset-0 bg-black/10" />
                                             </button>
                                         ))}
@@ -443,7 +443,7 @@ export default function PropertyDetailPage() {
                                     <div className="flex items-center gap-4">
                                         <div className="relative h-20 w-20 rounded-2xl overflow-hidden bg-zinc-100 ring-4 ring-zinc-50 shrink-0">
                                             {agent?.avatar_url ? (
-                                                <img src={agent.avatar_url} alt={agent.full_name} className="h-full w-full object-cover" />
+                                                <img src={agent.avatar_url} alt={agent.full_name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                             ) : (
                                                 <div className="h-full w-full flex items-center justify-center">
                                                     <User className="h-10 w-10 text-zinc-300" />

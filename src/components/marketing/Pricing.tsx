@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase-server"
+import { createClient as createPublicClient } from "@supabase/supabase-js"
 import { Check, Zap, Crown, Building2, BarChart3, ShieldCheck, Database, MessageSquare, UserCheck, Sparkles, TrendingUp } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
@@ -59,14 +59,15 @@ const services = [
 ]
 
 export async function Pricing() {
-    const supabase = await createClient()
+    // Cliente público sin cookies para permitir caché ISR en home y /planes
+    const supabase = createPublicClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
     const { data: plans, error } = await supabase
         .from('subscriptions_config')
         .select('id, name, monthly_price, duration_months, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
         .order('priority', { ascending: true })
-
-    // Verificar si hay sesión activa
-    const { data: { user } } = await supabase.auth.getUser()
 
     if (error || !plans || plans.length === 0) {
         return null
@@ -111,9 +112,7 @@ export async function Pricing() {
                                 ? '/contacto'
                                 : isRegister
                                     ? '/registro'
-                                    : user
-                                        ? '/dashboard/suscripcion'
-                                        : '/registro'
+                                    : '/dashboard/suscripcion'
                         )
 
                         const ctaLabel = plan.cta_label || (

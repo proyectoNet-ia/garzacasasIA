@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: "Aviso de Privacidad Integral de Garza Casas conforme a la LFPDPPP en México.",
 }
 
-export const dynamic = "force-dynamic"
+export const revalidate = 300
 
 export default async function PrivacidadPage() {
     const contactConfig = await getSiteSettings("contact_config")

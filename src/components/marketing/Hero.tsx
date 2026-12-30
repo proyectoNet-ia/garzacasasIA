@@ -48,6 +48,8 @@ export function Hero({ config }: HeroProps) {
                     alt="Hero background"
                     fill
                     priority
+                    sizes="100vw"
+                    quality={75}
                     className="h-full w-full object-cover opacity-40 mix-blend-overlay"
                 />
                 {/* Advanced Multi-layer Gradient */}

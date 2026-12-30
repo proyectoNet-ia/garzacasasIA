@@ -4,7 +4,7 @@ import { getSiteSettings } from "@/lib/settings"
 import CompararClient from "./CompararClient"
 import type { Metadata } from 'next'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
 
 export const metadata: Metadata = {
     title: 'Comparar Propiedades',

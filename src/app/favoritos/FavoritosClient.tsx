@@ -30,7 +30,7 @@ export default function FavoritosClient() {
             try {
                 const { data, error } = await supabase
                     .from('properties')
-                    .select('*')
+                    .select('id, title, location, price, property_type, listing_type, main_image_url, features, agent_id, priority_tier, created_at')
                     .in('id', favorites)
                     .eq('status', 'active')
 

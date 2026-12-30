@@ -4,7 +4,7 @@ import { Footer } from "@/components/layout/Footer"
 import { getSiteSettings } from "@/lib/settings"
 import type { Metadata } from 'next'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
 
 export const metadata: Metadata = {
     title: 'Nuestros Agentes Inmobiliarios',

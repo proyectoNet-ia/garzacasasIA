@@ -81,6 +81,8 @@ export function Advantages() {
                             <img
                                 src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=1200&auto=format&fit=crop"
                                 alt="Propiedad Premium en México"
+                                loading="lazy"
+                                decoding="async"
                                 className="absolute inset-0 h-full w-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-1000"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-white via-white/10 to-transparent pointer-events-none" />

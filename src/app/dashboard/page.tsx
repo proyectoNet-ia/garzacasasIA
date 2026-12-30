@@ -114,12 +114,25 @@ function DashboardContent() {
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) return
 
-            // Fetch profile (name + plan info)
-            const { data: profile } = await supabase
-                .from('profiles')
-                .select('full_name, subscription_plan, is_unlimited, role')
-                .eq('id', user.id)
-                .single()
+            // Paralelizar perfil, conteo activo y propiedades (sin waterfall)
+            const [{ data: profile }, { count: activeCount }, { data: properties }] = await Promise.all([
+                supabase
+                    .from('profiles')
+                    .select('full_name, subscription_plan, is_unlimited, role')
+                    .eq('id', user.id)
+                    .single(),
+                supabase
+                    .from('properties')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('agent_id', user.id)
+                    .eq('status', 'active'),
+                supabase
+                    .from('properties')
+                    .select('id, title, location, price, main_image_url')
+                    .eq('agent_id', user.id)
+                    .eq('status', 'active')
+                    .limit(5),
+            ])
 
             if (profile) {
                 setAgentName(profile.full_name || user.email?.split('@')[0] || 'Agente')
@@ -128,20 +141,13 @@ function DashboardContent() {
             const isUnlimited = profile?.is_unlimited || profile?.role === 'admin'
             const planName = isUnlimited ? 'Ilimitado' : (profile?.subscription_plan || 'Gratis')
 
-            // Fetch active properties count
-            const { count: activeCount } = await supabase
-                .from('properties')
-                .select('*', { count: 'exact', head: true })
-                .eq('agent_id', user.id)
-                .eq('status', 'active')
-
             // Refresh stats cache automatically on load
             await refreshAgentStats(user.id)
 
-            // Fetch agent stats from cache
+            // Fetch agent stats from cache (columnas explícitas)
             const { data: statsCache } = await supabase
                 .from('agent_stats_cache')
-                .select('*')
+                .select('total_views, total_whatsapp_clicks, total_phone_clicks')
                 .eq('agent_id', user.id)
                 .maybeSingle()
 
@@ -154,30 +160,28 @@ function DashboardContent() {
             })
             setLoadingStats(false)
 
-            // Fetch top properties with their view counts
-            const { data: properties } = await supabase
-                .from('properties')
-                .select('id, title, location, price, main_image_url')
-                .eq('agent_id', user.id)
-                .eq('status', 'active')
-                .limit(5)
-
+            // Conteos batch para propiedades destacadas (elimina N+1)
             if (properties && properties.length > 0) {
-                const propsWithStats = await Promise.all(
-                    properties.map(async (prop) => {
-                        const { count: views } = await supabase
-                            .from('property_views')
-                            .select('*', { count: 'exact', head: true })
-                            .eq('property_id', prop.id)
+                const propIds = properties.map((p) => p.id)
+                const [{ data: viewRows }, { data: interactionRows }] = await Promise.all([
+                    supabase.from('property_views').select('property_id').in('property_id', propIds),
+                    supabase.from('property_interactions').select('property_id').in('property_id', propIds),
+                ])
 
-                        const { count: interactions } = await supabase
-                            .from('property_interactions')
-                            .select('*', { count: 'exact', head: true })
-                            .eq('property_id', prop.id)
+                const viewsByProp = new Map<string, number>()
+                for (const row of viewRows || []) {
+                    viewsByProp.set(row.property_id, (viewsByProp.get(row.property_id) || 0) + 1)
+                }
+                const interactionsByProp = new Map<string, number>()
+                for (const row of interactionRows || []) {
+                    interactionsByProp.set(row.property_id, (interactionsByProp.get(row.property_id) || 0) + 1)
+                }
 
-                        return { ...prop, views: views || 0, interactions: interactions || 0 }
-                    })
-                )
+                const propsWithStats = properties.map((prop) => ({
+                    ...prop,
+                    views: viewsByProp.get(prop.id) || 0,
+                    interactions: interactionsByProp.get(prop.id) || 0,
+                }))
                 setTopProperties(propsWithStats.sort((a, b) => b.views - a.views))
             }
         } catch (error) {

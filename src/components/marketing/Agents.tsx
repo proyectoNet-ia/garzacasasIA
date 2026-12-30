@@ -160,6 +160,8 @@ export function Agents() {
                                                 <img
                                                     src={agent.avatar_url || ''}
                                                     alt={agent.full_name || ''}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-500" />

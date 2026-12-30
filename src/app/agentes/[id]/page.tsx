@@ -45,10 +45,10 @@ export default function AgentProfilePage() {
                 if (!profile) throw new Error('Perfil no encontrado')
                 setAgent(profile)
 
-                // Fetch agent's active properties
+                // Fetch agent's active properties (columnas explícitas)
                 const { data: props, error: propsError } = await supabase
                     .from('properties')
-                    .select('*')
+                    .select('id, title, location, price, property_type, listing_type, main_image_url, features, created_at')
                     .eq('agent_id', id)
                     .eq('status', 'active')
                     .order('created_at', { ascending: false })
@@ -283,6 +283,8 @@ export default function AgentProfilePage() {
                                                     <img
                                                         src={property.main_image_url}
                                                         alt={property.title}
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                                                     />
                                                 ) : (

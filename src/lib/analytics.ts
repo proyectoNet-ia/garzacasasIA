@@ -192,7 +192,7 @@ export async function getAgentStats(agentId: string) {
     try {
         const { data, error } = await supabase
             .from('agent_stats_cache')
-            .select('*')
+            .select('agent_id, total_properties, total_views, total_whatsapp_clicks, total_phone_clicks, total_favorites, avg_views_per_property, last_updated')
             .eq('agent_id', agentId)
             .maybeSingle()
 
@@ -299,27 +299,28 @@ export async function getTopProperties(agentId: string, limit: number = 5) {
             .eq('agent_id', agentId)
             .eq('status', 'active')
 
-        if (!properties) return []
+        if (!properties || properties.length === 0) return []
 
-        const propertiesWithStats = await Promise.all(
-            properties.map(async (property) => {
-                const { count: views } = await supabase
-                    .from('property_views')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('property_id', property.id)
+        const propIds = properties.map((p) => p.id)
+        const [{ data: viewRows }, { data: interactionRows }] = await Promise.all([
+            supabase.from('property_views').select('property_id').in('property_id', propIds),
+            supabase.from('property_interactions').select('property_id').in('property_id', propIds),
+        ])
 
-                const { count: interactions } = await supabase
-                    .from('property_interactions')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('property_id', property.id)
+        const viewsByProp = new Map<string, number>()
+        for (const row of viewRows || []) {
+            viewsByProp.set(row.property_id, (viewsByProp.get(row.property_id) || 0) + 1)
+        }
+        const interactionsByProp = new Map<string, number>()
+        for (const row of interactionRows || []) {
+            interactionsByProp.set(row.property_id, (interactionsByProp.get(row.property_id) || 0) + 1)
+        }
 
-                return {
-                    ...property,
-                    views: views || 0,
-                    interactions: interactions || 0
-                }
-            })
-        )
+        const propertiesWithStats = properties.map((property) => ({
+            ...property,
+            views: viewsByProp.get(property.id) || 0,
+            interactions: interactionsByProp.get(property.id) || 0
+        }))
 
         return propertiesWithStats
             .sort((a, b) => b.views - a.views)

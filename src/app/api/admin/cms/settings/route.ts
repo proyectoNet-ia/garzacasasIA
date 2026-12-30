@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 
 export const runtime = 'nodejs'
@@ -131,6 +132,7 @@ export async function POST(req: NextRequest) {
             }
         }
 
+        revalidatePath('/', 'layout')
         return NextResponse.json({ success: true })
     } catch (error: any) {
         console.error('Excepción en /api/admin/cms/settings:', error)

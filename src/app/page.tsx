@@ -13,7 +13,7 @@ import { getSiteSettings } from "@/lib/settings"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 import { ZoneExplorer } from "@/components/marketing/ZoneExplorer"
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
 
 // Oculto temporalmente hasta completar el contenido de Services; cambiar a true para reactivar.
 const SHOW_SERVICES_SECTION = false

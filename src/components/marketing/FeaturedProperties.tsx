@@ -77,7 +77,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
         try {
             let query = supabase
                 .from('properties')
-                .select('*', { count: 'exact' })
+                .select('id, title, location, price, property_type, listing_type, main_image_url, features, agent_id, priority_tier, created_at', { count: 'exact' })
                 .eq('status', 'active')
 
             // Apply DB level filters
@@ -300,6 +300,8 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                                 <img
                                                     src={property.main_image_url || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=800"}
                                                     alt={property.title}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-105"
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-50" />
@@ -393,7 +395,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                                     <div className="flex items-center gap-2 min-w-0">
                                                         <div className="h-8 w-8 rounded-full bg-zinc-100 overflow-hidden ring-1 ring-zinc-200 shrink-0">
                                                             {agent?.avatar_url ? (
-                                                                <img src={agent.avatar_url} alt={agent.full_name} className="h-full w-full object-cover" />
+                                                                <img src={agent.avatar_url} alt={agent.full_name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                                             ) : (
                                                                 <div className="h-full w-full flex items-center justify-center bg-zinc-200">
                                                                     <User className="h-4 w-4 text-zinc-400" />

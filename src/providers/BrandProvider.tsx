@@ -1,7 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { createClient } from '@/lib/supabase'
+import { createContext, useContext, type ReactNode } from 'react'
 import { EMPTY_BRAND_LOGOS, type BrandLogos } from '@/lib/brand'
 
 const BrandContext = createContext<BrandLogos>(EMPTY_BRAND_LOGOS)
@@ -16,36 +15,13 @@ interface BrandProviderProps {
 }
 
 /**
- * Distribuye los logotipos configurados en /admin/cms (site_settings) a todo el sitio
- * y se actualiza en tiempo real cuando el Admin cambia los logos.
+ * Distribuye los logotipos configurados en /admin/cms (inyectados por SSR desde layout.tsx)
+ * sin abrir conexiones WebSocket Realtime innecesarias para visitantes públicos.
  */
 export function BrandProvider({ initialLogos, children }: BrandProviderProps) {
-    const [logos, setLogos] = useState<BrandLogos>(initialLogos || EMPTY_BRAND_LOGOS)
-
-    useEffect(() => {
-        const supabase = createClient()
-        const channel = supabase
-            .channel('brand_logo_changes')
-            .on(
-                'postgres_changes',
-                { event: 'UPDATE', schema: 'public', table: 'site_settings' },
-                (payload) => {
-                    const next = payload.new as Record<string, unknown> | null
-                    if (!next) return
-                    if ('logo_on_dark_url' in next || 'logo_on_light_url' in next) {
-                        setLogos({
-                            onDark: (next.logo_on_dark_url as string) || null,
-                            onLight: (next.logo_on_light_url as string) || null,
-                        })
-                    }
-                }
-            )
-            .subscribe()
-
-        return () => {
-            supabase.removeChannel(channel)
-        }
-    }, [])
-
-    return <BrandContext.Provider value={logos}>{children}</BrandContext.Provider>
+    return (
+        <BrandContext.Provider value={initialLogos || EMPTY_BRAND_LOGOS}>
+            {children}
+        </BrandContext.Provider>
+    )
 }
