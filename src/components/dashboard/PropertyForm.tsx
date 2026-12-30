@@ -11,7 +11,15 @@ import {
     SelectTrigger,
     SelectValue
 } from '@/components/ui/select'
-import { Loader2, Upload, X, Check, Image as ImageIcon, Plus, MapPin, Info, ExternalLink, Locate, Map as MapIcon, Sparkles, FileText, SlidersHorizontal, ArrowRight, ArrowLeft } from 'lucide-react'
+import { Loader2, Upload, X, Check, Image as ImageIcon, Plus, MapPin, Info, ExternalLink, Locate, Map as MapIcon, Sparkles, FileText, SlidersHorizontal, ArrowRight, ArrowLeft, AlertTriangle, ShieldAlert } from 'lucide-react'
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
+} from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { optimizeImage } from '@/lib/image-optimizer'
 import { useSubscriptionLimits } from '@/hooks/useSubscriptionLimits'
@@ -32,6 +40,20 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
     const [loading, setLoading] = useState(false)
     const [uploading, setUploading] = useState(false)
     const [activeTab, setActiveTab] = useState('general')
+    const [duplicateDialog, setDuplicateDialog] = useState<{
+        mode: 'block' | 'warn'
+        matches: Array<{
+            id: string
+            title: string
+            location: string
+            price: number
+            sqft: number
+            distanceMeters: number | null
+            severity: 'block' | 'warn'
+            reason: string
+            isOwnProperty: boolean
+        }>
+    } | null>(null)
     const { limits, checkCanUploadImages, planName } = useSubscriptionLimits()
     const imagesUnlimited = isUnlimitedLimit(limits.images_per_property)
 
@@ -407,10 +429,8 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
         }))
     }
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
+    const savePropertyToDatabase = async () => {
         setLoading(true)
-
         try {
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) throw new Error("Debes iniciar sesión para publicar.")
@@ -442,10 +462,61 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
             onSuccess()
         } catch (error: any) {
             console.error('Submit Error:', error)
-            toast.error('Error al guardar: ' + error.message)
+            if (
+                error?.code === '23505' ||
+                error?.message?.includes('DUPLICATE_TERRENO')
+            ) {
+                const cleanMsg = String(error.message || '')
+                    .replace(/^DUPLICATE_TERRENO_[A-Z]+:\s*/i, '')
+                    .trim()
+                toast.error(cleanMsg || 'Ya existe un terreno duplicado en la plataforma.')
+            } else {
+                toast.error('Error al guardar: ' + error.message)
+            }
         } finally {
             setLoading(false)
         }
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+
+        if (formData.property_type === 'Terreno') {
+            setLoading(true)
+            try {
+                const res = await fetch('/api/properties/check-duplicate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        excludeId: initialData?.id || null,
+                        propertyType: formData.property_type,
+                        title: formData.title,
+                        location: formData.location,
+                        municipio_clave: formData.municipio_clave,
+                        colonia: formData.colonia,
+                        sqft: parseInt(formData.features.sqft.toString()) || 0,
+                        price: parseFloat(formData.price.toString()) || 0,
+                        latitude: formData.latitude ? parseFloat(formData.latitude.toString()) : null,
+                        longitude: formData.longitude ? parseFloat(formData.longitude.toString()) : null,
+                    }),
+                })
+
+                if (res.ok) {
+                    const check = await res.json()
+                    if ((check.status === 'block' || check.status === 'warn') && Array.isArray(check.matches) && check.matches.length > 0) {
+                        setDuplicateDialog({ mode: check.status, matches: check.matches })
+                        setLoading(false)
+                        return
+                    }
+                }
+            } catch (err) {
+                console.warn('No se pudo validar duplicados en servidor; el trigger de BD protegerá duplicados exactos:', err)
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        await savePropertyToDatabase()
     }
 
     return (
@@ -1037,6 +1108,118 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
                 defaultSearchText={formData.colonia || (municipiosDisponibles.find(m => m.id === formData.municipio_clave)?.nombre) || ''}
                 onConfirm={handleMapPickerConfirm}
             />
+
+            {/* Modal de Bloqueo / Advertencia de Terrenos Duplicados */}
+            <Dialog open={Boolean(duplicateDialog)} onOpenChange={(open) => !open && setDuplicateDialog(null)}>
+                <DialogContent className="sm:max-w-lg rounded-3xl border-zinc-200 bg-white p-6">
+                    <DialogHeader className="space-y-2 text-left">
+                        <div
+                            className={cn(
+                                'inline-flex h-11 w-11 items-center justify-center rounded-2xl mb-1',
+                                duplicateDialog?.mode === 'block'
+                                    ? 'bg-red-50 text-red-600'
+                                    : 'bg-amber-50 text-amber-600'
+                            )}
+                        >
+                            {duplicateDialog?.mode === 'block' ? (
+                                <ShieldAlert className="h-6 w-6" />
+                            ) : (
+                                <AlertTriangle className="h-6 w-6" />
+                            )}
+                        </div>
+                        <DialogTitle className="text-xl font-black text-zinc-900">
+                            {duplicateDialog?.mode === 'block'
+                                ? 'Terreno duplicado detectado'
+                                : 'Posible terreno duplicado o lote contiguo'}
+                        </DialogTitle>
+                        <DialogDescription className="text-sm text-zinc-500">
+                            {duplicateDialog?.mode === 'block'
+                                ? 'No es posible publicar este terreno porque ya existe una coincidencia exacta en la plataforma. Verifica los datos o edita la publicación existente.'
+                                : 'Encontramos terrenos muy cercanos o similares. Confirma que se trata de un lote distinto antes de publicar.'}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1 my-2">
+                        {duplicateDialog?.matches.map((match) => (
+                            <div
+                                key={match.id}
+                                className={cn(
+                                    'p-3.5 rounded-2xl border space-y-1.5',
+                                    match.severity === 'block'
+                                        ? 'bg-red-50/50 border-red-200'
+                                        : 'bg-amber-50/50 border-amber-200'
+                                )}
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <p className="text-sm font-bold text-zinc-900 leading-snug">{match.title}</p>
+                                    <span
+                                        className={cn(
+                                            'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0',
+                                            match.isOwnProperty
+                                                ? 'bg-blue-100 text-blue-700'
+                                                : 'bg-zinc-200 text-zinc-700'
+                                        )}
+                                    >
+                                        {match.isOwnProperty ? 'Tu publicación' : 'Otra publicación'}
+                                    </span>
+                                </div>
+                                {match.location && (
+                                    <p className="text-xs text-zinc-600 flex items-center gap-1">
+                                        <MapPin className="h-3 w-3 shrink-0" />
+                                        <span className="truncate">{match.location}</span>
+                                    </p>
+                                )}
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-zinc-700">
+                                    {match.price > 0 && <span>${match.price.toLocaleString('es-MX')} MXN</span>}
+                                    {match.sqft > 0 && <span>{match.sqft} m²</span>}
+                                    {match.distanceMeters !== null && <span>a {match.distanceMeters} m</span>}
+                                </div>
+                                <p
+                                    className={cn(
+                                        'text-[11px] font-bold',
+                                        match.severity === 'block' ? 'text-red-700' : 'text-amber-700'
+                                    )}
+                                >
+                                    {match.reason}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+
+                    <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-end pt-2">
+                        {duplicateDialog?.mode === 'block' ? (
+                            <Button
+                                type="button"
+                                onClick={() => setDuplicateDialog(null)}
+                                className="w-full sm:w-auto bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-xl"
+                            >
+                                Entendido, revisar datos
+                            </Button>
+                        ) : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setDuplicateDialog(null)}
+                                    className="w-full sm:w-auto rounded-xl font-bold border-zinc-200"
+                                >
+                                    Revisar datos
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={async () => {
+                                        setDuplicateDialog(null)
+                                        await savePropertyToDatabase()
+                                    }}
+                                    className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl"
+                                >
+                                    Es un lote distinto, publicar
+                                </Button>
+                            </>
+                        )}
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </form>
     )
 }
