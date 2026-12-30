@@ -74,11 +74,11 @@ export function Hero({ config }: HeroProps) {
                     <ScrollReveal delay={0.2} className="mx-auto w-full max-w-4xl space-y-6">
                         {/* Transaction Type Toggle */}
                         <div className="flex justify-center">
-                            <div className="inline-flex p-1 bg-zinc-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl">
+                            <div className="inline-flex items-center gap-1.5 p-1.5 bg-zinc-900/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl">
                                 <button
                                     onClick={() => updateFilter('listing_type', 'Venta')}
-                                    className={`px-8 py-2.5 rounded-xl text-sm font-black transition-all duration-500 uppercase tracking-widest ${filters.listing_type === 'Venta'
-                                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/40 ring-1 ring-blue-300/30 scale-105'
+                                    className={`px-7 py-2.5 rounded-xl text-sm font-black transition-all duration-300 uppercase tracking-widest ${filters.listing_type === 'Venta'
+                                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/40 ring-1 ring-blue-300/30'
                                         : 'text-zinc-400 hover:text-white'
                                         }`}
                                 >
@@ -86,8 +86,8 @@ export function Hero({ config }: HeroProps) {
                                 </button>
                                 <button
                                     onClick={() => updateFilter('listing_type', 'Renta')}
-                                    className={`px-8 py-2.5 rounded-xl text-sm font-black transition-all duration-500 uppercase tracking-widest ${filters.listing_type === 'Renta'
-                                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/40 ring-1 ring-blue-300/30 scale-105'
+                                    className={`px-7 py-2.5 rounded-xl text-sm font-black transition-all duration-300 uppercase tracking-widest ${filters.listing_type === 'Renta'
+                                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/40 ring-1 ring-blue-300/30'
                                         : 'text-zinc-400 hover:text-white'
                                         }`}
                                 >
