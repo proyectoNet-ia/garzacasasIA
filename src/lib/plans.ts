@@ -94,3 +94,57 @@ export function hasPlanBulletMismatch(
     if (features.length !== synced.length) return true
     return features.some((item, idx) => item.trim() !== synced[idx].trim())
 }
+
+export type BillingPeriod = 'monthly' | 'quarterly' | 'yearly'
+
+export const BILLING_PERIODS: BillingPeriod[] = ['monthly', 'quarterly', 'yearly']
+
+export function isBillingPeriod(value: unknown): value is BillingPeriod {
+    return typeof value === 'string' && (BILLING_PERIODS as string[]).includes(value)
+}
+
+export function getBillingPeriodLabel(period?: string | null): string {
+    if (period === 'yearly') return 'Anual'
+    if (period === 'quarterly') return 'Trimestral'
+    return 'Mensual'
+}
+
+export function getBillingPeriodSuffix(period?: string | null): string {
+    if (period === 'yearly') return 'año'
+    if (period === 'quarterly') return 'trimestre'
+    return 'mes'
+}
+
+export function resolvePlanPrice(
+    plan: { monthly_price?: number | null; quarterly_price?: number | null; yearly_price?: number | null },
+    period: BillingPeriod
+): number {
+    const monthly = Number(plan.monthly_price ?? 0)
+    if (period === 'yearly') {
+        return plan.yearly_price != null && Number(plan.yearly_price) > 0 ? Number(plan.yearly_price) : monthly * 10
+    }
+    if (period === 'quarterly') {
+        return plan.quarterly_price != null && Number(plan.quarterly_price) > 0 ? Number(plan.quarterly_price) : monthly * 3
+    }
+    return monthly
+}
+
+export function getPlanDurationMonths(plan: { duration_months?: number | null }): number {
+    const n = Number(plan.duration_months ?? 3)
+    return Number.isFinite(n) && n >= 1 ? Math.round(n) : 3
+}
+
+export function formatDurationLabel(months: number): string {
+    return `${months} ${months === 1 ? 'Mes' : 'Meses'}`
+}
+
+/** Ej: "PLAN PRO (3 Meses)" · "PLAN ANUAL (12 Meses)" */
+export function formatPlanTitle(name: string, months: number): string {
+    return `PLAN ${name.toUpperCase()} (${formatDurationLabel(months)})`
+}
+
+export function durationToBillingPeriod(months: number): BillingPeriod {
+    if (months >= 12) return 'yearly'
+    if (months >= 3) return 'quarterly'
+    return 'monthly'
+}

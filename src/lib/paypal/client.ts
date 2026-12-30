@@ -7,7 +7,8 @@ export interface CreateOrderInput {
     planName: string
     planId: string
     amount: number
-    billingPeriod: 'monthly' | 'yearly'
+    billingPeriod: 'monthly' | 'quarterly' | 'yearly'
+    durationMonths?: number
     userId: string
     userEmail: string
     userName: string
@@ -97,7 +98,7 @@ export async function createPayPalOrder(input: CreateOrderInput): Promise<PayPal
             {
                 reference_id: input.externalReference,
                 custom_id: input.userId,
-                description: `Garza Casas - Plan ${input.planName} (${input.billingPeriod === 'yearly' ? 'Anual' : 'Mensual'})`,
+                description: `Garza Casas - Plan ${input.planName} (${input.durationMonths ? `${input.durationMonths} Meses` : input.billingPeriod === 'yearly' ? 'Anual' : input.billingPeriod === 'quarterly' ? 'Trimestral' : 'Mensual'})`,
                 amount: {
                     currency_code: 'MXN',
                     value: formattedAmount,
@@ -111,7 +112,7 @@ export async function createPayPalOrder(input: CreateOrderInput): Promise<PayPal
                 items: [
                     {
                         name: `Plan ${input.planName}`,
-                        description: `Suscripción inmobiliaria ${input.billingPeriod === 'yearly' ? 'anual' : 'mensual'}`,
+                        description: `Suscripción inmobiliaria ${input.billingPeriod === 'yearly' ? 'anual' : input.billingPeriod === 'quarterly' ? 'trimestral' : 'mensual'}`,
                         quantity: '1',
                         unit_amount: {
                             currency_code: 'MXN',

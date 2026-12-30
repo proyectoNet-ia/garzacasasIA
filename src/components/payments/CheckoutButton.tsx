@@ -9,7 +9,7 @@ interface CheckoutButtonProps {
     planId: string
     planName: string
     amount: number
-    billingPeriod: 'monthly' | 'yearly'
+    billingPeriod: 'monthly' | 'quarterly' | 'yearly'
     isFree?: boolean
     isCurrentPlan?: boolean
     variant?: 'default' | 'popular'

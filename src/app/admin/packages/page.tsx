@@ -36,7 +36,9 @@ import {
     isUnlimitedLimit,
     normalizePlanFeatures,
     syncFeatureBulletsWithLimits,
-    hasPlanBulletMismatch
+    hasPlanBulletMismatch,
+    formatPlanTitle,
+    formatDurationLabel
 } from '@/lib/plans'
 
 const supabase = createClient()
@@ -45,7 +47,7 @@ export interface PlanConfig {
     id: string
     name: string
     monthly_price: number
-    yearly_price: number
+    duration_months: number
     description: string
     priority: number
     features: string[]
@@ -62,7 +64,7 @@ export interface PlanConfig {
 const DEFAULT_NEW_PLAN: Omit<PlanConfig, 'id'> = {
     name: 'Nuevo Plan',
     monthly_price: 299,
-    yearly_price: 2990,
+    duration_months: 3,
     description: 'Descripción para agentes inmobiliarios.',
     priority: 4,
     features: [
@@ -109,7 +111,7 @@ export default function AdminPackagesPage() {
         try {
             const { data, error } = await supabase
                 .from('subscriptions_config')
-                .select('id, name, monthly_price, yearly_price, description, priority, features, properties_limit, images_per_property, is_popular, has_ai_analysis, has_priority_support, cta_type, cta_label, cta_url')
+                .select('id, name, monthly_price, duration_months, description, priority, features, properties_limit, images_per_property, is_popular, has_ai_analysis, has_priority_support, cta_type, cta_label, cta_url')
                 .order('priority', { ascending: true })
 
             if (error) throw error
@@ -124,7 +126,7 @@ export default function AdminPackagesPage() {
                         id: item.id,
                         name: item.name || 'Sin Nombre',
                         monthly_price: Number(item.monthly_price ?? 0),
-                        yearly_price: Number(item.yearly_price ?? 0),
+                        duration_months: Number(item.duration_months ?? 3),
                         description: item.description || '',
                         priority: Number(item.priority ?? 1),
                         features: featuresArr,
@@ -230,14 +232,6 @@ export default function AdminPackagesPage() {
     }
 
     // --- Cálculo sugerido PayPal ---
-    function handleAutoCalculateYearly() {
-        if (!currentPlan) return
-        // Fórmula estándar comercial: 10 meses = 2 meses gratis
-        const suggestedYearly = Math.round(currentPlan.monthly_price * 10)
-        updateCurrentPlan({ yearly_price: suggestedYearly })
-        toast.success(`Precio anual calculado: $${suggestedYearly.toLocaleString('es-MX')} MXN (2 meses de descuento)`)
-    }
-
     // --- Guardar en Supabase ---
     async function handleSaveCurrentPlan() {
         if (!currentPlan) return
@@ -248,8 +242,8 @@ export default function AdminPackagesPage() {
                 toast.error('Un plan con pasarela PayPal debe tener un precio mensual mayor a $0 MXN.')
                 return
             }
-            if (currentPlan.yearly_price < 0) {
-                toast.error('El precio anual no puede ser negativo.')
+            if (currentPlan.duration_months < 1) {
+                toast.error('La duración debe ser de al menos 1 mes.')
                 return
             }
         }
@@ -274,7 +268,7 @@ export default function AdminPackagesPage() {
             const payload: any = {
                 name: currentPlan.name.trim(),
                 monthly_price: Number(currentPlan.monthly_price),
-                yearly_price: Number(currentPlan.yearly_price),
+                duration_months: Number(currentPlan.duration_months),
                 description: currentPlan.description.trim(),
                 priority: Number(currentPlan.priority),
                 features: syncedFeatures,
@@ -300,7 +294,7 @@ export default function AdminPackagesPage() {
                 const safePayload = {
                     name: currentPlan.name.trim(),
                     monthly_price: Number(currentPlan.monthly_price),
-                    yearly_price: Number(currentPlan.yearly_price),
+
                     description: currentPlan.description.trim(),
                     priority: Number(currentPlan.priority),
                     features: syncedFeatures
@@ -356,7 +350,6 @@ export default function AdminPackagesPage() {
                 const safePayload = {
                     name: DEFAULT_NEW_PLAN.name,
                     monthly_price: DEFAULT_NEW_PLAN.monthly_price,
-                    yearly_price: DEFAULT_NEW_PLAN.yearly_price,
                     description: DEFAULT_NEW_PLAN.description,
                     priority: newPriority,
                     features: DEFAULT_NEW_PLAN.features
@@ -544,7 +537,7 @@ export default function AdminPackagesPage() {
                                         {isEnterprise ? <Crown className="h-6 w-6" /> : isPopular ? <Zap className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
                                     </div>
 
-                                    <h3 className="text-2xl font-black text-zinc-900">{plan.name}</h3>
+                                    <h3 className="text-xl font-black text-zinc-900 tracking-tight">{formatPlanTitle(plan.name, plan.duration_months)}</h3>
 
                                     <div className="flex items-baseline text-zinc-900">
                                         {isFree ? (
@@ -555,7 +548,7 @@ export default function AdminPackagesPage() {
                                                 <span className="text-4xl font-black leading-none ml-0.5">
                                                     {Math.floor(plan.monthly_price).toLocaleString('es-MX')}
                                                 </span>
-                                                <span className="ml-1 text-xs font-bold text-zinc-400">/mes</span>
+                                                <span className="ml-1 text-xs font-bold text-zinc-400">/ {formatDurationLabel(plan.duration_months).toLowerCase()}</span>
                                             </>
                                         )}
                                     </div>
@@ -669,7 +662,7 @@ export default function AdminPackagesPage() {
 
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <Label className="text-xs font-bold text-zinc-700 uppercase">Precio Mensual (MXN)</Label>
+                                        <Label className="text-xs font-bold text-zinc-700 uppercase">Precio del periodo (MXN)</Label>
                                         <span className="text-[10px] text-zinc-400 font-mono">Format: $599.00</span>
                                     </div>
                                     <div className="relative">
@@ -688,27 +681,18 @@ export default function AdminPackagesPage() {
 
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <Label className="text-xs font-bold text-zinc-700 uppercase">Precio Anual (MXN)</Label>
-                                        <button
-                                            type="button"
-                                            onClick={handleAutoCalculateYearly}
-                                            className="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1"
-                                        >
-                                            <Sparkles className="h-3 w-3" /> Auto (10 meses)
-                                        </button>
+                                        <Label className="text-xs font-bold text-zinc-700 uppercase">Duración del plan (meses)</Label>
+                                        <span className="text-[10px] text-zinc-400 font-mono">Ej: 3 o 12</span>
                                     </div>
-                                    <div className="relative">
-                                        <span className="absolute left-3.5 top-3 text-zinc-400 font-bold">$</span>
-                                        <Input
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            value={currentPlan.yearly_price}
-                                            onChange={(e) => updateCurrentPlan({ yearly_price: parseFloat(e.target.value) || 0 })}
-                                            className="h-11 pl-8 rounded-xl bg-zinc-50 border-zinc-200 font-bold text-zinc-900"
-                                            placeholder="5990.00"
-                                        />
-                                    </div>
+                                    <Input
+                                        type="number"
+                                        step="1"
+                                        min="1"
+                                        value={currentPlan.duration_months}
+                                        onChange={(e) => updateCurrentPlan({ duration_months: Math.max(1, parseInt(e.target.value) || 1) })}
+                                        className="h-11 rounded-xl bg-zinc-50 border-zinc-200 font-bold text-zinc-900"
+                                        placeholder="3"
+                                    />
                                 </div>
                             </div>
 
@@ -786,7 +770,7 @@ export default function AdminPackagesPage() {
                                         </p>
                                         <p className="text-xs text-blue-700 font-medium mt-0.5">
                                             {currentPlan.monthly_price > 0 ? (
-                                                <>Cobro mensual: <strong className="font-bold">${Number(currentPlan.monthly_price).toFixed(2)} MXN</strong> | Cobro anual: <strong className="font-bold">${Number(currentPlan.yearly_price).toFixed(2)} MXN</strong></>
+                                                <>Cobro por {currentPlan.duration_months} {currentPlan.duration_months === 1 ? 'mes' : 'meses'}: <strong className="font-bold">${Number(currentPlan.monthly_price).toFixed(2)} MXN</strong></>
                                             ) : (
                                                 <span>Plan gratuito ($0 MXN) — Se activa sin requerir pago ni autorización de PayPal.</span>
                                             )}

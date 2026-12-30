@@ -3,13 +3,14 @@ import { Check, Zap, Crown, Building2, BarChart3, ShieldCheck, Database, Message
 import { Badge } from '@/components/ui/badge'
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 import Link from "next/link"
-import { normalizePlanFeatures, syncFeatureBulletsWithLimits } from "@/lib/plans"
+import { normalizePlanFeatures, syncFeatureBulletsWithLimits, getPlanDurationMonths, formatPlanTitle } from "@/lib/plans"
 
 const iconMap: any = {
     'Gratis': Building2,
     'Pro': Zap,
     'Enterprise': Crown,
     'Platino': Crown,
+    'Anual': Crown,
 }
 
 const services = [
@@ -61,7 +62,7 @@ export async function Pricing() {
     const supabase = await createClient()
     const { data: plans, error } = await supabase
         .from('subscriptions_config')
-        .select('id, name, monthly_price, yearly_price, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
+        .select('id, name, monthly_price, duration_months, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
         .order('priority', { ascending: true })
 
     // Verificar si hay sesión activa
@@ -146,13 +147,13 @@ export async function Pricing() {
                                         <div className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl ${isPopular ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-[0_10px_20px_-5px_rgba(37,99,235,0.4)]' : 'bg-zinc-100 text-zinc-400'} mb-6 group-hover:scale-110 transition-all duration-500`}>
                                             <Icon className="h-6 w-6" />
                                         </div>
-                                        <h3 className="text-2xl font-black text-zinc-700">{plan.name}</h3>
+                                        <h3 className="text-xl font-black text-zinc-700 tracking-tight">{formatPlanTitle(plan.name, getPlanDurationMonths(plan))}</h3>
                                         <div className="mt-4 flex items-baseline text-zinc-700">
                                             {monthlyPrice > 0 ? (
                                                 <>
                                                     <span className="text-4xl font-black tracking-tight">$</span>
                                                     <span className="text-5xl font-black tracking-tight leading-none">{Math.floor(monthlyPrice).toLocaleString('es-MX')}</span>
-                                                    <span className="ml-1 text-sm font-bold text-zinc-400">/mes</span>
+                                                    <span className="ml-1 text-sm font-bold text-zinc-400">/ {getPlanDurationMonths(plan)} meses</span>
                                                 </>
                                             ) : (
                                                 <span className="text-5xl font-black tracking-tight leading-none">

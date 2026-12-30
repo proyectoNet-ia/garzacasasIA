@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 import { createPayPalOrder } from '@/lib/paypal/client'
+import { durationToBillingPeriod, getPlanDurationMonths } from '@/lib/plans'
 
 export async function POST(req: NextRequest) {
     try {
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest) {
 
         // 2. Obtener datos de la solicitud
         const body = await req.json()
-        const { planId, billingPeriod = 'monthly' } = body
+        const { planId } = body
 
         if (!planId) {
             return NextResponse.json(
@@ -57,9 +58,10 @@ export async function POST(req: NextRequest) {
             .eq('id', user.id)
             .single()
 
-        const amount = billingPeriod === 'yearly'
-            ? (plan.yearly_price ?? plan.monthly_price * 10) // 2 meses de descuento en pago anual
-            : plan.monthly_price
+        // El precio configurado es el del periodo completo (duration_months)
+        const durationMonths = getPlanDurationMonths(plan)
+        const billingPeriod = durationToBillingPeriod(durationMonths)
+        const amount = Number(plan.monthly_price)
 
         // 5. Generar referencia interna única (Web Crypto nativa)
         const externalReference = crypto.randomUUID()
@@ -93,6 +95,7 @@ export async function POST(req: NextRequest) {
             planId: plan.id,
             amount,
             billingPeriod,
+            durationMonths,
             userId: user.id,
             userEmail: user.email ?? '',
             userName: profile?.full_name ?? 'Agente Inmobiliario',

@@ -595,7 +595,7 @@ export default function AdminSalesPage() {
                                                                 Plan {p.plan_name}
                                                             </Badge>
                                                             <span className="text-[11px] text-zinc-400 capitalize">
-                                                                {p.billing_period === 'yearly' ? 'Anual' : 'Mensual'}
+                                                                {p.billing_period === 'yearly' ? 'Anual' : p.billing_period === 'quarterly' ? 'Trimestral' : 'Mensual'}
                                                             </span>
                                                         </div>
                                                     </td>

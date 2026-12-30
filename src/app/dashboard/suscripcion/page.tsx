@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSubscriptionLimits } from '@/hooks/useSubscriptionLimits'
-import { isUnlimitedLimit, normalizePlanFeatures, syncFeatureBulletsWithLimits } from '@/lib/plans'
+import { isUnlimitedLimit, normalizePlanFeatures, syncFeatureBulletsWithLimits, getPlanDurationMonths, formatPlanTitle, durationToBillingPeriod, getBillingPeriodLabel } from '@/lib/plans'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
@@ -22,6 +22,7 @@ const PLAN_ICONS: Record<string, any> = {
     'Gratis': Building2,
     'Pro': Zap,
     'Platino': Crown,
+    'Anual': Crown,
     'Enterprise': Crown,
 }
 
@@ -29,6 +30,7 @@ const PLAN_GRADIENT: Record<string, string> = {
     'Gratis': 'from-zinc-500 to-zinc-700',
     'Pro': 'from-blue-500 to-blue-700',
     'Platino': 'from-amber-500 to-amber-700',
+    'Anual': 'from-amber-500 to-amber-700',
     'Enterprise': 'from-purple-500 to-purple-700',
 }
 
@@ -46,7 +48,6 @@ export default function SuscripcionPage() {
     const [profile, setProfile] = useState<any>(null)
     const [payments, setPayments] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
-    const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly')
     const { limits, usage, loading: limitsLoading, planName, isUnlimited } = useSubscriptionLimits()
 
     useEffect(() => {
@@ -54,7 +55,7 @@ export default function SuscripcionPage() {
             try {
                 const { data: plansData } = await supabase
                     .from('subscriptions_config')
-                    .select('id, name, monthly_price, yearly_price, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
+                    .select('id, name, monthly_price, duration_months, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
                     .order('priority', { ascending: true })
 
                 const { data: { user } } = await supabase.auth.getUser()
@@ -129,6 +130,22 @@ export default function SuscripcionPage() {
                     Gestiona tu plan y visualiza el uso de tu cuenta.
                 </p>
             </div>
+
+            {currentPlan === 'Gratis' && !isAccountUnlimited && profile?.subscription_expires_at && (() => {
+                const daysLeft = Math.ceil((new Date(profile.subscription_expires_at).getTime() - Date.now()) / 86400000)
+                if (daysLeft > 15) return null
+                const expired = daysLeft <= 0
+                return (
+                    <div className={cn("flex items-start gap-3 rounded-2xl border px-5 py-4", expired ? "border-red-200 bg-red-50 text-red-700" : "border-amber-200 bg-amber-50 text-amber-700")}>
+                        <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+                        <p className="text-sm font-bold">
+                            {expired
+                                ? 'Tu periodo gratuito de 3 meses terminó. Contrata un plan para seguir publicando propiedades.'
+                                : `Tu periodo gratuito termina en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}. Contrata un plan para no interrumpir tus publicaciones.`}
+                        </p>
+                    </div>
+                )
+            })()}
 
             {/* ── Current Plan + Usage ── */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -310,7 +327,7 @@ export default function SuscripcionPage() {
                                             <p className="font-bold text-zinc-900 text-sm">
                                                 Plan {payment.plan_name}
                                                 <span className="text-zinc-400 font-medium ml-2 text-xs">
-                                                    · {payment.billing_period === 'yearly' ? 'Anual' : 'Mensual'}
+                                                    · {getBillingPeriodLabel(payment.billing_period)}
                                                 </span>
                                             </p>
                                             <p className="text-xs text-zinc-400 font-medium mt-0.5">
@@ -342,36 +359,6 @@ export default function SuscripcionPage() {
                         <h2 className="text-2xl font-black text-zinc-900">Cambiar de Plan</h2>
                         <p className="text-zinc-500 text-sm mt-1">Elige el plan que mejor se adapte a tu negocio.</p>
                     </div>
-                    {/* Toggle mensual / anual */}
-                    <div className="flex items-center gap-1 bg-zinc-100 rounded-2xl p-1.5 w-fit">
-                        <button
-                            onClick={() => setBillingPeriod('monthly')}
-                            className={cn(
-                                "rounded-xl px-5 h-9 font-bold text-sm transition-all flex items-center gap-1.5",
-                                billingPeriod === 'monthly'
-                                    ? 'bg-white shadow text-zinc-900'
-                                    : 'text-zinc-500 hover:text-zinc-700'
-                            )}
-                        >
-                            <Calendar className="h-3.5 w-3.5" />
-                            Mensual
-                        </button>
-                        <button
-                            onClick={() => setBillingPeriod('yearly')}
-                            className={cn(
-                                "rounded-xl px-5 h-9 font-bold text-sm transition-all flex items-center gap-1.5",
-                                billingPeriod === 'yearly'
-                                    ? 'bg-white shadow text-zinc-900'
-                                    : 'text-zinc-500 hover:text-zinc-700'
-                            )}
-                        >
-                            <Zap className="h-3.5 w-3.5" />
-                            Anual
-                            <span className="ml-1 text-[10px] font-black bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
-                                2 meses gratis
-                            </span>
-                        </button>
-                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -389,9 +376,8 @@ export default function SuscripcionPage() {
                         const isContact = plan.cta_type ? plan.cta_type === 'contact' : plan.name === 'Enterprise'
                         const isCurrentPlanCard = plan.name === currentPlan
 
-                        const displayAmount = billingPeriod === 'yearly'
-                            ? (plan.yearly_price !== null && plan.yearly_price !== undefined ? Number(plan.yearly_price) : monthlyPrice * 10)
-                            : monthlyPrice
+                        const durationMonths = getPlanDurationMonths(plan)
+                        const displayAmount = monthlyPrice
 
                         return (
                             <div
@@ -435,7 +421,7 @@ export default function SuscripcionPage() {
                                         <Icon className="h-5 w-5" />
                                     </div>
 
-                                    <h3 className="text-xl font-black text-zinc-800">{plan.name}</h3>
+                                    <h3 className="text-lg font-black text-zinc-800 tracking-tight">{formatPlanTitle(plan.name, durationMonths)}</h3>
 
                                     <div className="mt-3 flex items-baseline text-zinc-800">
                                         {isFree ? (
@@ -447,7 +433,7 @@ export default function SuscripcionPage() {
                                                     {Math.floor(displayAmount).toLocaleString()}
                                                 </span>
                                                 <span className="ml-1 text-sm font-bold text-zinc-400">
-                                                    /{billingPeriod === 'yearly' ? 'año' : 'mes'}
+                                                    / {durationMonths} meses
                                                 </span>
                                             </>
                                         )}
@@ -492,7 +478,7 @@ export default function SuscripcionPage() {
                                                 planId={plan.id}
                                                 planName={plan.name}
                                                 amount={displayAmount}
-                                                billingPeriod={billingPeriod}
+                                                billingPeriod={durationToBillingPeriod(durationMonths)}
                                                 isFree={isFree}
                                                 isCurrentPlan={isCurrentPlanCard}
                                                 variant={isPopular && !isCurrentPlanCard ? 'popular' : 'default'}

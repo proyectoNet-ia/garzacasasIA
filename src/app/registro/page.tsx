@@ -11,12 +11,13 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { formatPhone } from '@/hooks/usePhoneFormat'
-import { normalizePlanFeatures, syncFeatureBulletsWithLimits } from '@/lib/plans'
+import { normalizePlanFeatures, syncFeatureBulletsWithLimits, getPlanDurationMonths, formatDurationLabel, formatPlanTitle } from '@/lib/plans'
 
 interface RegistroPlan {
     id: string
     name: string
     monthly_price: number
+    duration_months: number
     description: string | null
     features: string[]
     properties_limit: number
@@ -45,7 +46,7 @@ export default function RegistroPage() {
             try {
                 const { data, error } = await supabase
                     .from('subscriptions_config')
-                    .select('id, name, monthly_price, description, features, properties_limit, images_per_property, cta_type')
+                    .select('id, name, monthly_price, duration_months, description, features, properties_limit, images_per_property, cta_type')
                     .order('priority', { ascending: true })
 
                 if (!error && data && data.length > 0 && isMounted) {
@@ -67,6 +68,7 @@ export default function RegistroPage() {
                         id: selected.id,
                         name: selected.name || 'Gratis',
                         monthly_price: Number(selected.monthly_price ?? 0),
+                        duration_months: getPlanDurationMonths(selected),
                         description: selected.description || null,
                         features: syncFeatureBulletsWithLimits(rawFeatures, propsLimit, imgsLimit, {
                             ensureBullets: rawFeatures.length === 0,
@@ -252,7 +254,7 @@ export default function RegistroPage() {
                             <div className="space-y-6">
                                 <div className="inline-flex items-center gap-2 rounded-full bg-blue-600/10 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-blue-400 border border-blue-600/20">
                                     <Sparkles className="h-3 w-3" />
-                                    Plan {planInfo?.name || 'Gratis'}
+                                    {formatPlanTitle(planInfo?.name || 'Gratis', planInfo?.duration_months ?? 3)}
                                 </div>
                                 <div>
                                     <div className="flex items-end gap-2 mb-2">
@@ -261,7 +263,7 @@ export default function RegistroPage() {
                                                 ? `$${Math.floor(planInfo.monthly_price).toLocaleString('es-MX')}`
                                                 : '$0'}
                                         </span>
-                                        <span className="text-zinc-500 font-bold mb-3">/mes</span>
+                                        <span className="text-zinc-500 font-bold mb-3">/ {formatDurationLabel(planInfo?.duration_months ?? 3).toLowerCase()}</span>
                                     </div>
                                     <p className="text-zinc-400 text-sm leading-relaxed">
                                         {planInfo?.description || 'Comienza sin costo y crece con las herramientas más avanzadas del mercado inmobiliario.'}
