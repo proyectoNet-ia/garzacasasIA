@@ -15,6 +15,9 @@ import { ZoneExplorer } from "@/components/marketing/ZoneExplorer"
 
 export const dynamic = 'force-dynamic'
 
+// Oculto temporalmente hasta completar el contenido de Services; cambiar a true para reactivar.
+const SHOW_SERVICES_SECTION = false
+
 export default async function Home() {
   const heroConfig = await getSiteSettings('hero_config')
   const contactConfig = await getSiteSettings('contact_config') || {
@@ -35,8 +38,8 @@ export default async function Home() {
         {/* Real Data Properties Section */}
         <FeaturedProperties limit={6} randomize={true} />
 
-        {/* Services Section */}
-        <Services />
+        {/* Services Section (oculta temporalmente; reactivar con SHOW_SERVICES_SECTION) */}
+        {SHOW_SERVICES_SECTION && <Services />}
 
         {/* Zone Explorer Section */}
         <ZoneExplorer />

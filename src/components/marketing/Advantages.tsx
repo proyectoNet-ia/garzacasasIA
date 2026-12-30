@@ -77,14 +77,14 @@ export function Advantages() {
 
                     <ScrollReveal direction="left" className="relative h-full">
                         <div className="absolute -inset-10 bg-blue-600/10 rounded-full blur-[120px] opacity-10" />
-                        <div className="relative h-full rounded-[3.5rem] border border-black/[0.05] overflow-hidden shadow-2xl group bg-white">
+                        <div className="relative h-full min-h-[440px] sm:min-h-[500px] lg:min-h-[560px] rounded-[2.25rem] sm:rounded-[3.5rem] border border-black/[0.05] overflow-hidden shadow-2xl group bg-white flex flex-col justify-end p-4 sm:p-8 lg:p-10">
                             <img
                                 src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=1200&auto=format&fit=crop"
                                 alt="Propiedad Premium en México"
-                                className="h-full w-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-1000"
+                                className="absolute inset-0 h-full w-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-1000"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-white via-white/10 to-transparent" />
-                            <div className="absolute bottom-10 left-10 right-10 p-10 bg-white/80 backdrop-blur-3xl rounded-[2.5rem] border border-black/5 space-y-4 shadow-2xl">
+                            <div className="absolute inset-0 bg-gradient-to-t from-white via-white/10 to-transparent pointer-events-none" />
+                            <div className="relative z-10 p-6 sm:p-8 lg:p-10 bg-white/85 backdrop-blur-3xl rounded-[1.75rem] sm:rounded-[2.5rem] border border-black/5 space-y-3 sm:space-y-4 shadow-2xl">
                                 <div className="text-2xl font-black text-zinc-900">Cobertura Nacional</div>
                                 <div className="space-y-3">
                                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-zinc-400">

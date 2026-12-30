@@ -23,10 +23,12 @@ import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PlusvaliaBadge } from '@/components/inegi/PlusvaliaBadge'
 import { ServiciosCercanos } from '@/components/inegi/ServiciosCercanos'
+import { useSearch } from '@/providers/SearchProvider'
 
 export default function PropertyDetailPage() {
     const { id } = useParams()
     const router = useRouter()
+    const { setFilters } = useSearch()
     const [property, setProperty] = useState<any>(null)
     const [loading, setLoading] = useState(true)
     const [contactConfig, setContactConfig] = useState<any>(null)
@@ -170,6 +172,22 @@ export default function PropertyDetailPage() {
     const features = property.features as any || {}
     const agent = property.agent as any || {}
     const waNumber = (agent?.whatsapp || agent?.phone || '').replace(/\D/g, '')
+
+    const handleSimilarSearch = () => {
+        const city = property.location?.split(',')[0]?.trim() || ''
+        setFilters({
+            location: city,
+            type: property.property_type || '',
+            listing_type: property.listing_type === 'Renta' ? 'Renta' : 'Venta',
+            priceRange: '',
+            minPrice: undefined,
+            maxPrice: undefined,
+            beds: undefined,
+            baths: undefined,
+            amenities: []
+        })
+        router.push('/propiedades')
+    }
 
     return (
         <div className="min-h-screen bg-zinc-50 font-sans">
@@ -392,14 +410,14 @@ export default function PropertyDetailPage() {
                         </div>
 
                         {/* RIGHT COLUMN: Contact & Safety */}
-                        <div className="space-y-8">
+                        <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
                             {/* Agent Card */}
-                            <Card className="rounded-[3rem] border-zinc-200 shadow-xl overflow-hidden sticky top-28 bg-white">
-                                <CardHeader className="bg-zinc-900 text-white p-8">
+                            <Card className="rounded-[2rem] sm:rounded-[3rem] border-zinc-200 shadow-xl overflow-hidden bg-white">
+                                <CardHeader className="bg-zinc-900 text-white p-6 sm:p-8">
                                     <CardTitle className="text-xl">Contactar al Agente</CardTitle>
                                     <CardDescription className="text-zinc-400">Atención personalizada inmediata</CardDescription>
                                 </CardHeader>
-                                <CardContent className="p-8 space-y-8">
+                                <CardContent className="p-6 sm:p-8 space-y-8">
                                     {/* Agent Profile Info */}
                                     <div className="flex items-center gap-4">
                                         <div className="relative h-20 w-20 rounded-2xl overflow-hidden bg-zinc-100 ring-4 ring-zinc-50 shrink-0">
@@ -475,12 +493,15 @@ export default function PropertyDetailPage() {
                             </Card>
 
                             {/* Mini CTA Sidebar */}
-                            <div className="p-8 rounded-[3rem] bg-gradient-to-br from-blue-600 to-indigo-700 text-white space-y-4 shadow-xl shadow-blue-600/20">
+                            <div className="p-6 sm:p-8 rounded-[2rem] sm:rounded-[3rem] bg-gradient-to-br from-blue-600 to-indigo-700 text-white space-y-4 shadow-xl shadow-blue-600/20">
                                 <h4 className="text-xl font-bold">¿Buscas algo similar?</h4>
                                 <p className="text-blue-100 text-sm leading-relaxed">
                                     Nuestra IA puede buscar propiedades similares en tiempo real según tus preferencias.
                                 </p>
-                                <Button className="w-full bg-white text-blue-700 hover:bg-zinc-100 rounded-2xl font-bold">
+                                <Button
+                                    onClick={handleSimilarSearch}
+                                    className="w-full bg-white text-blue-700 hover:bg-zinc-100 rounded-2xl font-bold"
+                                >
                                     Activar búsqueda IA
                                     <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
@@ -495,7 +516,7 @@ export default function PropertyDetailPage() {
                 <div className="flex items-center justify-between gap-4 max-w-md mx-auto">
                     <div className="flex flex-col">
                         <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Precio</span>
-                        <span className="text-xl font-black text-zinc-900">${property.price.toLocaleString()}</span>
+                        <span className="text-xl font-black text-zinc-900">{property.price ? `$${property.price.toLocaleString()}` : 'Consultar'}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         {agent?.phone && (
@@ -605,7 +626,9 @@ export default function PropertyDetailPage() {
                 )}
             </AnimatePresence>
 
-            <Footer contactConfig={contactConfig} />
+            <div className="pb-24 lg:pb-0">
+                <Footer contactConfig={contactConfig} />
+            </div>
         </div>
     )
 }
