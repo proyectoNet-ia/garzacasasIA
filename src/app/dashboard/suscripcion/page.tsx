@@ -53,28 +53,30 @@ export default function SuscripcionPage() {
     useEffect(() => {
         async function fetchData() {
             try {
-                const { data: plansData } = await supabase
-                    .from('subscriptions_config')
-                    .select('id, name, monthly_price, duration_months, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
-                    .order('priority', { ascending: true })
+                const [{ data: plansData }, { data: { user } }] = await Promise.all([
+                    supabase
+                        .from('subscriptions_config')
+                        .select('id, name, monthly_price, duration_months, description, priority, features, properties_limit, images_per_property, is_popular, cta_type, cta_label, cta_url')
+                        .order('priority', { ascending: true }),
+                    supabase.auth.getUser(),
+                ])
 
-                const { data: { user } } = await supabase.auth.getUser()
                 if (user) {
-                    const { data: profileData } = await supabase
-                        .from('profiles')
-                        .select('subscription_plan, subscription_status, subscription_expires_at, is_unlimited, role')
-                        .eq('id', user.id)
-                        .single()
+                    const [{ data: profileData }, { data: paymentsData }] = await Promise.all([
+                        supabase
+                            .from('profiles')
+                            .select('subscription_plan, subscription_status, subscription_expires_at, is_unlimited, role')
+                            .eq('id', user.id)
+                            .single(),
+                        supabase
+                            .from('payments')
+                            .select('id, status, plan_name, billing_period, created_at, amount, currency')
+                            .eq('user_id', user.id)
+                            .order('created_at', { ascending: false })
+                            .limit(5),
+                    ])
 
                     setProfile(profileData)
-
-                    const { data: paymentsData } = await supabase
-                        .from('payments')
-                        .select('id, status, plan_name, billing_period, created_at, amount, currency')
-                        .eq('user_id', user.id)
-                        .order('created_at', { ascending: false })
-                        .limit(5)
-
                     setPayments(paymentsData || [])
                 }
 

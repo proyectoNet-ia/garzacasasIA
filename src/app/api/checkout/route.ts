@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
         // 3. Obtener información del plan desde la base de datos
         const { data: plan, error: planError } = await serviceSupabase
             .from('subscriptions_config')
-            .select('*')
+            .select('id, name, monthly_price, duration_months')
             .eq('id', planId)
             .single()
 
@@ -90,17 +90,26 @@ export async function POST(req: NextRequest) {
         }
 
         // 7. Crear la orden de pago en PayPal
-        const order = await createPayPalOrder({
-            planName: plan.name,
-            planId: plan.id,
-            amount,
-            billingPeriod,
-            durationMonths,
-            userId: user.id,
-            userEmail: user.email ?? '',
-            userName: profile?.full_name ?? 'Agente Inmobiliario',
-            externalReference,
-        })
+        let order
+        try {
+            order = await createPayPalOrder({
+                planName: plan.name,
+                planId: plan.id,
+                amount,
+                billingPeriod,
+                durationMonths,
+                userId: user.id,
+                userEmail: user.email ?? '',
+                userName: profile?.full_name ?? 'Agente Inmobiliario',
+                externalReference,
+            })
+        } catch (paypalError) {
+            await serviceSupabase
+                .from('payments')
+                .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+                .eq('mp_external_reference', externalReference)
+            throw paypalError
+        }
 
         // 8. Asociar el ID de orden de PayPal al registro de pago
         await serviceSupabase

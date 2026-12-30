@@ -66,7 +66,21 @@ export async function POST(req: NextRequest) {
             })
         }
 
-        // Verificar integridad del monto capturado frente al monto registrado en BD
+        // Verificar integridad de moneda y monto capturado frente al registro en BD
+        const expectedCurrency = (payment.currency || 'MXN').toUpperCase()
+        const capturedCurrency = (captureResult.currency || 'MXN').toUpperCase()
+        if (capturedCurrency !== expectedCurrency) {
+            console.error('[PayPal Capture] Discrepancia de moneda detectada:', {
+                orderId,
+                capturedCurrency,
+                expectedCurrency,
+            })
+            return NextResponse.json(
+                { error: 'La moneda del pago no coincide con la moneda del plan.' },
+                { status: 400 }
+            )
+        }
+
         const capturedAmount = Number(captureResult.amount)
         const expectedAmount = Number(payment.amount)
         if (!Number.isFinite(capturedAmount) || capturedAmount + 0.01 < expectedAmount) {
@@ -81,8 +95,8 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        // 4. Actualizar el pago a 'approved' en Supabase
-        const { error: updateError } = await serviceSupabase
+        // 4. Lock optimista: solo el proceso que transiciona de pending/in_process → approved activa el plan
+        const { data: lockedPayment, error: updateError } = await serviceSupabase
             .from('payments')
             .update({
                 status: 'approved',
@@ -99,9 +113,27 @@ export async function POST(req: NextRequest) {
                 },
             })
             .eq('id', payment.id)
+            .in('status', ['pending', 'in_process'])
+            .select('id')
+            .maybeSingle()
 
         if (updateError) {
             console.error('[PayPal Capture] Error actualizando el pago en Supabase:', updateError)
+            return NextResponse.json(
+                { error: 'Error actualizando el registro de pago.' },
+                { status: 500 }
+            )
+        }
+
+        if (!lockedPayment) {
+            return NextResponse.json({
+                success: true,
+                status: 'approved',
+                orderId,
+                captureId: captureResult.captureId,
+                planName: payment.plan_name,
+                message: 'El pago ya fue procesado.',
+            })
         }
 
         // 5. Ejecutar la función RPC para actualizar la membresía del usuario

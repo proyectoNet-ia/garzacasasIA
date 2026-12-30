@@ -85,6 +85,17 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ error: 'Order not completed on PayPal' }, { status: 400 })
             }
 
+            const verifiedCurrency = (verifiedCapture?.amount?.currency_code || 'MXN').toUpperCase()
+            const expectedCurrency = (payment.currency || 'MXN').toUpperCase()
+            if (verifiedCurrency !== expectedCurrency) {
+                console.error('[PayPal Webhook] Moneda verificada no coincide:', {
+                    orderId: orderIdToVerify,
+                    verifiedCurrency,
+                    expectedCurrency,
+                })
+                return NextResponse.json({ error: 'Payment currency mismatch' }, { status: 400 })
+            }
+
             const verifiedAmount = Number(verifiedCapture?.amount?.value)
             const expectedAmount = Number(payment.amount)
             if (!Number.isFinite(verifiedAmount) || verifiedAmount + 0.01 < expectedAmount) {
@@ -96,8 +107,8 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ error: 'Payment amount mismatch' }, { status: 400 })
             }
 
-            // 4. Actualizar registro en Supabase
-            await supabase
+            // 4. Lock optimista: solo si transiciona desde pending/in_process → approved se activa el plan
+            const { data: lockedPayment, error: lockError } = await supabase
                 .from('payments')
                 .update({
                     status: 'approved',
@@ -112,6 +123,18 @@ export async function POST(req: NextRequest) {
                     },
                 })
                 .eq('id', payment.id)
+                .in('status', ['pending', 'in_process'])
+                .select('id')
+                .maybeSingle()
+
+            if (lockError) {
+                console.error('[PayPal Webhook] Error actualizando pago:', lockError)
+                return NextResponse.json({ status: 'error' }, { status: 500 })
+            }
+
+            if (!lockedPayment) {
+                return NextResponse.json({ status: 'ok', note: 'El pago ya estaba aprobado por otro proceso' })
+            }
 
             // 5. Activar membresía en el perfil del agente
             const { error: subError } = await supabase
@@ -125,6 +148,59 @@ export async function POST(req: NextRequest) {
                 console.error('[PayPal Webhook] Error al activar la suscripción vía RPC:', subError)
             } else {
                 console.log(`[PayPal Webhook] ✅ Suscripción activada automáticamente para el usuario ${payment.user_id}`)
+            }
+        } else if (eventType === 'PAYMENT.CAPTURE.REFUNDED' || eventType === 'PAYMENT.CAPTURE.REVERSED') {
+            const rawCaptureId = resource?.id
+            const rawOrderId = resource?.supplementary_data?.related_ids?.order_id
+            const validOrderId = isValidPayPalId(rawOrderId) ? rawOrderId.trim() : null
+            const validCaptureId = isValidPayPalId(rawCaptureId) ? rawCaptureId.trim() : null
+
+            if (validOrderId || validCaptureId) {
+                const supabase = createServiceClient()
+                const paymentQuery = validOrderId
+                    ? supabase.from('payments').select('id, user_id, plan_name, status, paypal_order_id, metadata').eq('paypal_order_id', validOrderId)
+                    : supabase.from('payments').select('id, user_id, plan_name, status, paypal_order_id, metadata').eq('paypal_capture_id', validCaptureId!)
+
+                const { data: payment } = await paymentQuery.maybeSingle()
+
+                if (payment && payment.status !== 'refunded') {
+                    // Verificar estado directamente con PayPal si tenemos orderId
+                    let confirmedRefund = true
+                    if (isValidPayPalId(payment.paypal_order_id)) {
+                        const order = await getPayPalOrderDetails(payment.paypal_order_id)
+                        const captures = order?.purchase_units?.[0]?.payments?.captures || []
+                        confirmedRefund = captures.some(
+                            (c: { status?: string }) =>
+                                c.status === 'REFUNDED' || c.status === 'PARTIALLY_REFUNDED' || c.status === 'REVERSED'
+                        )
+                    }
+
+                    if (confirmedRefund) {
+                        await supabase
+                            .from('payments')
+                            .update({
+                                status: 'refunded',
+                                updated_at: new Date().toISOString(),
+                                metadata: {
+                                    ...(typeof payment.metadata === 'object' && payment.metadata !== null ? payment.metadata : {}),
+                                    refunded_at: new Date().toISOString(),
+                                    webhook_event: eventType,
+                                },
+                            })
+                            .eq('id', payment.id)
+
+                        // Degradar a Gratis si su plan actual coincide con el pago reembolsado
+                        await supabase
+                            .from('profiles')
+                            .update({
+                                subscription_plan: 'Gratis',
+                                subscription_status: 'inactive',
+                                updated_at: new Date().toISOString(),
+                            })
+                            .eq('id', payment.user_id)
+                            .eq('subscription_plan', payment.plan_name)
+                    }
+                }
             }
         }
 
