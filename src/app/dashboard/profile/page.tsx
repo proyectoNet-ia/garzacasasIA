@@ -86,7 +86,15 @@ export default function ProfilePage() {
             if (error) throw error
             toast.success('Perfil actualizado correctamente')
         } catch (error: any) {
-            toast.error('Error al guardar: ' + error.message)
+            if (
+                error?.code === '23505' ||
+                error?.message?.includes('PHONE_ALREADY_IN_USE') ||
+                error?.message?.includes('WHATSAPP_ALREADY_IN_USE')
+            ) {
+                toast.error('Este número de teléfono o WhatsApp ya está registrado en otra cuenta.')
+            } else {
+                toast.error('Error al guardar: ' + error.message)
+            }
         } finally {
             setSaving(false)
         }

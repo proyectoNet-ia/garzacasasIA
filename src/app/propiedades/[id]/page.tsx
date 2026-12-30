@@ -25,6 +25,7 @@ import { PlusvaliaBadge } from '@/components/inegi/PlusvaliaBadge'
 import { ServiciosCercanos } from '@/components/inegi/ServiciosCercanos'
 import { useSearch } from '@/providers/SearchProvider'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
+import { isPaidVerifiedAgent } from '@/lib/anti-abuse'
 
 export default function PropertyDetailPage() {
     const { id } = useParams()
@@ -48,7 +49,7 @@ export default function PropertyDetailPage() {
                     .from('properties')
                     .select(`
                         *,
-                        agent:profiles(full_name, avatar_url, phone, whatsapp, company_name, bio)
+                        agent:profiles(full_name, avatar_url, phone, whatsapp, company_name, bio, role, is_unlimited, subscription_plan, subscription_status, subscription_expires_at)
                     `)
                     .eq('id', id)
                     .single()
@@ -503,14 +504,16 @@ export default function PropertyDetailPage() {
                                         )}
                                     </div>
 
-                                    {/* Verification Badge */}
-                                    <div className="bg-blue-50 rounded-2xl p-4 flex gap-3">
-                                        <ShieldCheck className="h-6 w-6 text-blue-600 shrink-0" />
-                                        <div className="text-xs text-blue-900/70">
-                                            <p className="font-bold text-blue-900 mb-0.5">Agente Verificado</p>
-                                            <p>Este profesional cumple con los estándares de calidad de Garza Casas.</p>
+                                    {/* Verification Badge (solo planes de paga activos) */}
+                                    {isPaidVerifiedAgent(agent) && (
+                                        <div className="bg-blue-50 rounded-2xl p-4 flex gap-3">
+                                            <ShieldCheck className="h-6 w-6 text-blue-600 shrink-0" />
+                                            <div className="text-xs text-blue-900/70">
+                                                <p className="font-bold text-blue-900 mb-0.5">Agente Verificado</p>
+                                                <p>Este profesional cumple con los estándares de calidad de Garza Casas.</p>
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
                                 </CardContent>
                             </Card>
 

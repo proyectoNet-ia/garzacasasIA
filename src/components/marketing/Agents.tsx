@@ -4,12 +4,13 @@ import { useState, useEffect } from 'react'
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Star, MessageSquare, ArrowUpRight } from "lucide-react"
+import { Star, MessageSquare, ArrowUpRight, ShieldCheck } from "lucide-react"
 import { IconWhatsApp } from "@/components/ui/SocialIcons"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 import { createClient } from "@/lib/supabase-client"
 import Link from 'next/link'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from "./WhatsAppLeadModal"
+import { isPaidVerifiedAgent } from "@/lib/anti-abuse"
 
 interface Agent {
     id: string
@@ -19,6 +20,7 @@ interface Agent {
     bio: string | null
     phone: string | null
     whatsapp: string | null
+    isVerified?: boolean
     stats?: {
         sales: string
         rating: string
@@ -66,10 +68,10 @@ export function Agents() {
                 // Selección explícita de columnas necesarias (ocultando cuentas suspendidas)
                 let { data, error } = await supabase
                     .from('profiles')
-                    .select('id, full_name, company_name, avatar_url, bio, phone, whatsapp, status, created_at')
+                    .select('id, full_name, company_name, avatar_url, bio, phone, whatsapp, status, role, is_unlimited, subscription_plan, subscription_status, subscription_expires_at, created_at')
                     .eq('role', 'agent')
                     .or('status.is.null,status.neq.suspended')
-                    .limit(8)
+                    .limit(12)
 
                 if (error) {
                     const fallback = await supabase
@@ -81,7 +83,7 @@ export function Agents() {
                     data = fallback.data as any
                 }
 
-                const formattedAgents = (data || [])
+                const allFormatted: Agent[] = (data || [])
                     .filter((p: any) => p.status !== 'suspended')
                     .map((p: any) => {
                         const years = p.created_at
@@ -95,6 +97,7 @@ export function Agents() {
                             bio: p.bio,
                             phone: p.phone || null,
                             whatsapp: p.whatsapp || p.phone || null,
+                            isVerified: isPaidVerifiedAgent(p),
                             stats: {
                                 sales: "10+",
                                 rating: "5.0",
@@ -103,7 +106,9 @@ export function Agents() {
                         }
                     })
 
-                setAgents(formattedAgents)
+                // Priorizar agentes con plan de paga vigente; fallback a todos si aún no hay planes activos
+                const paidAgents = allFormatted.filter((a) => a.isVerified)
+                setAgents((paidAgents.length > 0 ? paidAgents : allFormatted).slice(0, 8))
             } catch (error) {
                 console.error('Error fetching agents:', error)
             } finally {
@@ -170,7 +175,12 @@ export function Agents() {
                                         <div className="px-2 pb-2 space-y-3">
                                             <div className="flex justify-between items-start gap-2">
                                                 <Link href={`/agentes/${agent.id}`} className="hover:text-blue-600 transition-colors flex-1 min-w-0">
-                                                    <h3 className="text-base font-bold text-zinc-700 group-hover:text-blue-600 transition-colors truncate">{agent.full_name}</h3>
+                                                    <h3 className="text-base font-bold text-zinc-700 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1">
+                                                        <span className="truncate">{agent.full_name}</span>
+                                                        {agent.isVerified && (
+                                                            <ShieldCheck className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                                                        )}
+                                                    </h3>
                                                     <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400 truncate">{agent.role}</p>
                                                 </Link>
                                                 <div className="flex items-center gap-1 bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0">

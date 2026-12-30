@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import {
     Eye, MessageSquare, Phone, Heart, TrendingUp,
     BarChart3, Loader2, ArrowUpRight, ArrowDownRight,
-    Users, Building2, UserCheck
+    Users, Building2, UserCheck, Lock
 } from 'lucide-react'
 import { getAgentStats, refreshAgentStats, getTopProperties } from '@/lib/analytics'
+import { useSubscriptionLimits } from '@/hooks/useSubscriptionLimits'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
@@ -18,6 +19,8 @@ export default function StatsPage() {
     const [topProperties, setTopProperties] = useState<any[]>([])
     const [leads, setLeads] = useState<any[]>([])
     const [refreshing, setRefreshing] = useState(false)
+    const { planName, isUnlimited, loading: limitsLoading } = useSubscriptionLimits()
+    const canViewLeadDetails = isUnlimited || (Boolean(planName) && planName !== 'Gratis')
     const supabase = createClient()
 
     useEffect(() => {
@@ -294,8 +297,14 @@ export default function StatsPage() {
                                     <div className="min-w-0">
                                         <p className="font-bold text-sm text-zinc-900 truncate">{lead.client_name}</p>
                                         <p className="text-xs text-zinc-500 truncate">
-                                            {lead.property?.title || 'Propiedad'} ·{' '}
-                                            <span className="font-semibold text-emerald-700">{lead.client_phone}</span>
+                                            {lead.property?.title || 'Contacto directo'} ·{' '}
+                                            {canViewLeadDetails || limitsLoading ? (
+                                                <span className="font-semibold text-emerald-700">{lead.client_phone}</span>
+                                            ) : (
+                                                <span className="font-semibold text-zinc-400 inline-flex items-center gap-1">
+                                                    <Lock className="h-3 w-3" /> (•••) •••-••••
+                                                </span>
+                                            )}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -307,23 +316,46 @@ export default function StatsPage() {
                                                 minute: '2-digit'
                                             })}
                                         </span>
-                                        {lead.client_phone && (() => {
-                                            const rawDigits = lead.client_phone.replace(/\D/g, '')
-                                            const waTarget = rawDigits.length === 10 ? `52${rawDigits}` : rawDigits
-                                            return (
-                                                <a
-                                                    href={`https://wa.me/${waTarget}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-xs font-bold text-emerald-600 hover:underline"
-                                                >
-                                                    Responder
-                                                </a>
-                                            )
-                                        })()}
+                                        {canViewLeadDetails ? (
+                                            lead.client_phone && (() => {
+                                                const rawDigits = lead.client_phone.replace(/\D/g, '')
+                                                const waTarget = rawDigits.length === 10 ? `52${rawDigits}` : rawDigits
+                                                return (
+                                                    <a
+                                                        href={`https://wa.me/${waTarget}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-xs font-bold text-emerald-600 hover:underline"
+                                                    >
+                                                        Responder
+                                                    </a>
+                                                )
+                                            })()
+                                        ) : !limitsLoading ? (
+                                            <Link
+                                                href="/dashboard/suscripcion"
+                                                className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors"
+                                            >
+                                                <Lock className="h-3 w-3" />
+                                                Desbloquear
+                                            </Link>
+                                        ) : null}
                                     </div>
                                 </div>
                             ))}
+                            {!canViewLeadDetails && !limitsLoading && (
+                                <div className="mt-3 p-4 rounded-xl bg-blue-50 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <p className="text-xs text-blue-900 font-medium">
+                                        Tienes <strong>{leads.length}</strong> {leads.length === 1 ? 'prospecto esperando' : 'prospectos esperando'}. Actualiza tu plan para ver sus teléfonos y responder directo por WhatsApp.
+                                    </p>
+                                    <Link href="/dashboard/suscripcion" className="shrink-0">
+                                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg">
+                                            Actualizar plan
+                                            <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
+                                        </Button>
+                                    </Link>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         <div className="text-center py-12 text-zinc-400">

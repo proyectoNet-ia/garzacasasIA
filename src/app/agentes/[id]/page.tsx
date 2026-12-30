@@ -21,6 +21,7 @@ import { trackPropertyInteraction } from '@/lib/analytics'
 import { cn, formatPrice } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
+import { isPaidVerifiedAgent } from '@/lib/anti-abuse'
 
 export default function AgentProfilePage() {
     const { id } = useParams()
@@ -84,6 +85,7 @@ export default function AgentProfilePage() {
     if (!agent) return null
 
     const waNumber = (agent?.whatsapp || agent?.phone || '').replace(/\D/g, '')
+    const isVerified = isPaidVerifiedAgent(agent)
     const yearsExperience = agent?.created_at
         ? Math.max(1, new Date().getFullYear() - new Date(agent.created_at).getFullYear() + 1)
         : 1
@@ -126,10 +128,12 @@ export default function AgentProfilePage() {
                                         className="h-full w-full object-cover"
                                     />
                                 </div>
-                                {/* Verified badge */}
-                                <div className="absolute -bottom-3 -right-3 h-10 w-10 bg-blue-600 rounded-full flex items-center justify-center shadow-lg border-4 border-zinc-900">
-                                    <ShieldCheck className="h-5 w-5 text-white" />
-                                </div>
+                                {/* Verified badge (solo planes de paga activos) */}
+                                {isVerified && (
+                                    <div className="absolute -bottom-3 -right-3 h-10 w-10 bg-blue-600 rounded-full flex items-center justify-center shadow-lg border-4 border-zinc-900">
+                                        <ShieldCheck className="h-5 w-5 text-white" />
+                                    </div>
+                                )}
                             </motion.div>
 
                             {/* Info */}
@@ -139,9 +143,11 @@ export default function AgentProfilePage() {
                                 transition={{ duration: 0.5, delay: 0.1 }}
                                 className="flex-1 min-w-0 text-center md:text-left"
                             >
-                                <Badge className="bg-blue-600/20 text-blue-400 border-none mb-3 rounded-full font-bold uppercase tracking-widest text-[10px]">
-                                    Agente Verificado
-                                </Badge>
+                                {isVerified && (
+                                    <Badge className="bg-blue-600/20 text-blue-400 border-none mb-3 rounded-full font-bold uppercase tracking-widest text-[10px]">
+                                        Agente Verificado
+                                    </Badge>
+                                )}
                                 <h1 className="text-3xl md:text-4xl font-black text-white leading-tight">
                                     {agent.full_name || 'Consultor Inmobiliario'}
                                 </h1>
@@ -228,7 +234,7 @@ export default function AgentProfilePage() {
                             { label: 'Propiedades publicadas', value: properties.length.toString(), icon: Building2, color: 'text-blue-600', bg: 'bg-blue-50' },
                             { label: 'Años en plataforma', value: yearsExperience.toString(), icon: Calendar, color: 'text-indigo-600', bg: 'bg-indigo-50' },
                             { label: 'Calificación', value: '5.0 ★', icon: Star, color: 'text-amber-600', bg: 'bg-amber-50' },
-                            { label: 'Agente verificado', value: 'Sí', icon: ShieldCheck, color: 'text-green-600', bg: 'bg-green-50' },
+                            { label: 'Nivel de cuenta', value: isVerified ? 'Verificado' : 'Básico', icon: ShieldCheck, color: isVerified ? 'text-green-600' : 'text-zinc-500', bg: isVerified ? 'bg-green-50' : 'bg-zinc-100' },
                         ].map((stat, i) => (
                             <motion.div
                                 key={i}

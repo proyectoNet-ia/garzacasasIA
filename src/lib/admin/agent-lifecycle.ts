@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase-server'
+import { recordFreePlanClaim } from '@/lib/anti-abuse-server'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -64,10 +65,10 @@ export async function deleteAgentAccountCompletely(targetUserId: string): Promis
 
     const serviceSupabase = createServiceClient()
 
-    // 1. Obtener datos actuales del perfil para snapshot contable
+    // 1. Obtener datos actuales del perfil para snapshot contable y huella anti-abuso
     const { data: profile } = await serviceSupabase
         .from('profiles')
-        .select('id, full_name, email, role')
+        .select('id, full_name, email, phone, whatsapp, role')
         .eq('id', targetUserId)
         .maybeSingle()
 
@@ -75,6 +76,16 @@ export async function deleteAgentAccountCompletely(targetUserId: string): Promis
     const { data: authUserLookup } = await serviceSupabase.auth.admin.getUserById(targetUserId)
     const snapshotName = profile?.full_name?.trim() || authUserLookup?.user?.user_metadata?.full_name || 'Agente Eliminado'
     const snapshotEmail = profile?.email?.trim() || authUserLookup?.user?.email || null
+
+    // Conservar huella SHA-256 del correo y teléfono para evitar re-reclamar el plan gratuito
+    if (profile?.role !== 'admin') {
+        await recordFreePlanClaim({
+            email: snapshotEmail,
+            phone: profile?.phone || (authUserLookup?.user?.user_metadata?.phone as string | undefined) || null,
+            whatsapp: profile?.whatsapp || null,
+            userId: targetUserId,
+        })
+    }
 
     // 2. Limpiar únicamente intentos de pago de prueba / no capturados
     const { data: deletedTrials, error: deleteTrialsError } = await serviceSupabase

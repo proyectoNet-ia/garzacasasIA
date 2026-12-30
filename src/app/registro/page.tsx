@@ -110,27 +110,26 @@ export default function RegistroPage() {
 
         setLoading(true)
         try {
-            // Verificar si el email o teléfono ya existen
-            const { data: existing, error } = await supabase
-                .from('profiles')
-                .select('email, phone')
-                .or(`email.eq.${form.email},phone.eq.${form.phone}`)
-                .maybeSingle()
+            // Validación server-side: dominios desechables, alias Gmail, duplicados y huella histórica
+            const res = await fetch('/api/auth/validate-signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: form.email.trim(),
+                    phone: form.phone.trim(),
+                }),
+            })
 
-            if (existing) {
-                if (existing.email === form.email) {
-                    toast.error('Este email ya está registrado')
-                } else if (existing.phone === form.phone) {
-                    toast.error('Este número de teléfono ya está registrado')
-                }
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok || !data?.eligible) {
+                toast.error(data?.error || 'No pudimos validar tus datos. Verifica tu correo y teléfono.')
                 return
             }
 
             setStep(2)
         } catch (error) {
             console.error('Validation error:', error)
-            // Si hay error de red, permitimos pasar y que Auth maneje la validación final
-            setStep(2)
+            toast.error('Error de conexión al validar tus datos. Intenta nuevamente.')
         } finally {
             setLoading(false)
         }
@@ -183,8 +182,21 @@ export default function RegistroPage() {
 
             if (profileError) {
                 console.error('Profile error:', profileError)
-                // Non-fatal — user was created, profile can be completed later
+                if (
+                    profileError.code === '23505' ||
+                    profileError.message?.includes('PHONE_ALREADY_IN_USE') ||
+                    profileError.message?.includes('WHATSAPP_ALREADY_IN_USE')
+                ) {
+                    toast.error('Este número de teléfono o WhatsApp ya está vinculado a otra cuenta.')
+                }
             }
+
+            // 3. Registrar huella anti-abuso del plan gratuito en servidor
+            await fetch('/api/auth/claim-free-plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: authData.user.id }),
+            }).catch(() => {})
 
             toast.success('¡Cuenta creada! Revisa tu correo para verificarla.')
             router.push(`/verifica-correo?email=${encodeURIComponent(form.email)}`)
