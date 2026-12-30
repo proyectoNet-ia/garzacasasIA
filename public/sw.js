@@ -1,7 +1,8 @@
-const CACHE_VERSION = "garza-casas-v1";
+const CACHE_VERSION = "garza-casas-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
+const MAX_RUNTIME_ENTRIES = 40;
 const MAX_IMAGE_ENTRIES = 80;
 
 const PRECACHE_URLS = [
@@ -14,7 +15,7 @@ const PRECACHE_URLS = [
   "/icons/icon-512x512.png",
 ];
 
-const NETWORK_ONLY_PREFIXES = ["/api/", "/auth/", "/admin/", "/dashboard/"];
+const NETWORK_ONLY_PREFIXES = ["/api/", "/auth/", "/admin/", "/dashboard/", "/login", "/registro"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -68,7 +69,8 @@ async function networkFirstNavigation(request) {
     const response = await fetch(request);
     if (response && response.ok) {
       const cache = await caches.open(RUNTIME_CACHE);
-      cache.put(request, response.clone());
+      await cache.put(request, response.clone());
+      trimCache(RUNTIME_CACHE, MAX_RUNTIME_ENTRIES);
     }
     return response;
   } catch {
@@ -91,7 +93,9 @@ async function staleWhileRevalidate(request) {
   const networkPromise = fetch(request)
     .then((response) => {
       if (response && response.ok) {
-        cache.put(request, response.clone());
+        cache.put(request, response.clone()).then(() => {
+          trimCache(RUNTIME_CACHE, MAX_RUNTIME_ENTRIES);
+        });
       }
       return response;
     })

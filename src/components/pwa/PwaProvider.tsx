@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Download, Share, WifiOff, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -11,6 +12,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_KEY = "garza-pwa-install-dismissed";
 
 export function PwaProvider() {
+  const pathname = usePathname();
   const [isOffline, setIsOffline] = useState(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -75,6 +77,11 @@ export function PwaProvider() {
     setShowIosHint(false);
   };
 
+  const hideInstallPrompt =
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/dashboard") ||
+    pathname === "/offline";
+
   return (
     <>
       {isOffline && (
@@ -88,7 +95,7 @@ export function PwaProvider() {
         </div>
       )}
 
-      {!dismissed && (installPrompt || showIosHint) && (
+      {!hideInstallPrompt && !dismissed && (installPrompt || showIosHint) && (
         <div className="fixed bottom-4 right-4 z-40 max-w-xs rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-xl">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
