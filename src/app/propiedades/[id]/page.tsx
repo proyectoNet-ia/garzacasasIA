@@ -26,6 +26,7 @@ import { ServiciosCercanos } from '@/components/inegi/ServiciosCercanos'
 import { useSearch } from '@/providers/SearchProvider'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
 import { isPaidVerifiedAgent } from '@/lib/anti-abuse'
+import { fetchPublicAgentById } from '@/lib/public-agents'
 
 export default function PropertyDetailPage() {
     const { id } = useParams()
@@ -44,18 +45,18 @@ export default function PropertyDetailPage() {
                 const settings = await getSiteSettings('contact_config')
                 setContactConfig(settings)
 
-                // Fetch property with agent info
+                // Fetch property (agente se consulta desde la vista pública segura)
                 const { data, error } = await supabase
                     .from('properties')
-                    .select(`
-                        *,
-                        agent:profiles(full_name, avatar_url, phone, whatsapp, company_name, bio, role, is_unlimited, subscription_plan, subscription_status, subscription_expires_at)
-                    `)
+                    .select('*')
                     .eq('id', id)
                     .single()
 
                 if (error) throw error
-                setProperty(data)
+                const agentData = data?.agent_id
+                    ? await fetchPublicAgentById(supabase, data.agent_id)
+                    : null
+                setProperty({ ...data, agent: agentData })
 
                 // Track property view & user affinity (gated by cookie consent)
                 if (data) {

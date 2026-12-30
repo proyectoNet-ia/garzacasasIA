@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useInteractions } from "@/providers/InteractionsProvider"
 import { createClient } from "@/lib/supabase-client"
+import { fetchPublicAgentsByIds } from "@/lib/public-agents"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Heart, ArrowLeft, MapPin, BedDouble, Bath, Square, Eye } from "lucide-react"
@@ -29,15 +30,22 @@ export default function FavoritosClient() {
             try {
                 const { data, error } = await supabase
                     .from('properties')
-                    .select(`
-                        *,
-                        agent:profiles(full_name, avatar_url, phone, whatsapp, company_name)
-                    `)
+                    .select('*')
                     .in('id', favorites)
                     .eq('status', 'active')
 
                 if (error) throw error
-                setProperties(data || [])
+                const rawData = data || []
+                const agentMap = await fetchPublicAgentsByIds(
+                    supabase,
+                    rawData.map((p: any) => p.agent_id).filter(Boolean)
+                )
+                setProperties(
+                    rawData.map((p: any) => ({
+                        ...p,
+                        agent: p.agent_id ? (agentMap[p.agent_id] || null) : null,
+                    }))
+                )
             } catch (error) {
                 console.error('Error fetching favorites:', error)
             } finally {

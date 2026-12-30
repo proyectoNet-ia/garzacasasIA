@@ -22,6 +22,7 @@ import { cn, formatPrice } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
 import { isPaidVerifiedAgent } from '@/lib/anti-abuse'
+import { fetchPublicAgentById } from '@/lib/public-agents'
 
 export default function AgentProfilePage() {
     const { id } = useParams()
@@ -39,14 +40,9 @@ export default function AgentProfilePage() {
                 const settings = await getSiteSettings('contact_config')
                 setContactConfig(settings)
 
-                // Fetch agent profile
-                const { data: profile, error: profileError } = await supabase
-                    .from('profiles')
-                    .select('*')
-                    .eq('id', id)
-                    .single()
-
-                if (profileError) throw profileError
+                // Fetch agent profile desde vista pública segura (sin email ni datos de pago)
+                const profile = await fetchPublicAgentById(supabase, id as string)
+                if (!profile) throw new Error('Perfil no encontrado')
                 setAgent(profile)
 
                 // Fetch agent's active properties
@@ -206,18 +202,6 @@ export default function AgentProfilePage() {
                                             <a href={`tel:${agent.phone}`}>
                                                 <Phone className="h-5 w-5" />
                                                 Llamar
-                                            </a>
-                                        </Button>
-                                    )}
-                                    {agent.email && (
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="h-12 px-6 border-zinc-700 text-white bg-white/5 hover:bg-white/10 rounded-2xl font-bold gap-2"
-                                        >
-                                            <a href={`mailto:${agent.email}`}>
-                                                <Mail className="h-5 w-5" />
-                                                Email
                                             </a>
                                         </Button>
                                     )}

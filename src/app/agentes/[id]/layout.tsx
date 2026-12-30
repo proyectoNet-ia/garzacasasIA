@@ -14,11 +14,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
         )
 
-        const { data: profile } = await supabase
-            .from('profiles')
+        let { data: profile, error } = await supabase
+            .from('public_agent_profiles')
             .select('full_name, bio, company_name, avatar_url')
             .eq('id', params.id)
-            .single()
+            .maybeSingle()
+
+        if (error) {
+            const fallback = await supabase
+                .from('profiles')
+                .select('full_name, bio, company_name, avatar_url')
+                .eq('id', params.id)
+                .maybeSingle()
+            profile = fallback.data
+        }
 
         if (!profile) {
             return {

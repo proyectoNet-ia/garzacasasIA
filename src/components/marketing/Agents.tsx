@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase-client"
 import Link from 'next/link'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from "./WhatsAppLeadModal"
 import { isPaidVerifiedAgent } from "@/lib/anti-abuse"
+import { PUBLIC_AGENT_COLUMNS } from "@/lib/public-agents"
 
 interface Agent {
     id: string
@@ -65,12 +66,11 @@ export function Agents() {
     useEffect(() => {
         async function fetchAgents() {
             try {
-                // Selección explícita de columnas necesarias (ocultando cuentas suspendidas)
+                // Vista pública segura de agentes (excluye email, datos de pago y suspendidos)
                 let { data, error } = await supabase
-                    .from('profiles')
-                    .select('id, full_name, company_name, avatar_url, bio, phone, whatsapp, status, role, is_unlimited, subscription_plan, subscription_status, subscription_expires_at, created_at')
+                    .from('public_agent_profiles')
+                    .select(PUBLIC_AGENT_COLUMNS)
                     .eq('role', 'agent')
-                    .or('status.is.null,status.neq.suspended')
                     .limit(12)
 
                 if (error) {

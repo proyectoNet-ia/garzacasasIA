@@ -12,6 +12,7 @@ import { useSearch } from "@/providers/SearchProvider"
 import { createClient } from "@/lib/supabase-client"
 import { PropertyGridSkeleton } from "./PropertySkeletons"
 import { trackPropertyInteraction, getUserAffinity, scorePropertyByAffinity } from "@/lib/analytics"
+import { fetchPublicAgentsByIds } from "@/lib/public-agents"
 import { cn } from "@/lib/utils"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 
@@ -76,10 +77,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
         try {
             let query = supabase
                 .from('properties')
-                .select(`
-                    *,
-                    agent:profiles(full_name, avatar_url, phone, whatsapp, company_name)
-                `, { count: 'exact' })
+                .select('*', { count: 'exact' })
                 .eq('status', 'active')
 
             // Apply DB level filters
@@ -122,7 +120,15 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
 
             if (count !== null && count !== undefined) setTotalCount(count)
 
-            const newData = data || []
+            const rawData = data || []
+            const agentMap = await fetchPublicAgentsByIds(
+                supabase,
+                rawData.map((p: any) => p.agent_id).filter(Boolean)
+            )
+            const newData = rawData.map((p: any) => ({
+                ...p,
+                agent: p.agent_id ? (agentMap[p.agent_id] || null) : null,
+            }))
 
             if (randomize && isInitial) {
                 const affinity = getUserAffinity()

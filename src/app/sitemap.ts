@@ -16,11 +16,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .eq('status', 'active')
         .order('updated_at', { ascending: false })
 
-    // Fetch public agent profiles
-    const { data: agents } = await supabase
-        .from('profiles')
+    // Fetch public agent profiles from safe view
+    let { data: agents, error: agentsError } = await supabase
+        .from('public_agent_profiles')
         .select('id, updated_at')
         .in('role', ['agent', 'super_agent', 'admin'])
+
+    if (agentsError) {
+        const fallback = await supabase
+            .from('profiles')
+            .select('id, updated_at')
+            .in('role', ['agent', 'super_agent', 'admin'])
+        agents = fallback.data
+    }
 
     const propertyUrls: MetadataRoute.Sitemap = (properties || []).map((p) => ({
         url: `${siteUrl}/propiedades/${p.id}`,
