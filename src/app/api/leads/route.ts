@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
         const supabase = await createClient()
 
-        const { data, error } = await supabase
+        const { error } = await supabase
             .from('leads')
             .insert({
                 property_id: propertyId,
@@ -36,8 +36,6 @@ export async function POST(req: Request) {
                 client_phone: clientPhone,
                 message: message || 'Contacto vía WhatsApp',
             })
-            .select('id, created_at')
-            .single()
 
         if (error) {
             console.error('Error inserting lead:', error)
@@ -47,7 +45,7 @@ export async function POST(req: Request) {
             )
         }
 
-        return NextResponse.json({ success: true, lead: data })
+        return NextResponse.json({ success: true })
     } catch (error: any) {
         return NextResponse.json(
             { error: error?.message || 'Error interno al registrar el lead.' },

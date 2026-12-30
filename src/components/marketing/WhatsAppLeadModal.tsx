@@ -28,6 +28,32 @@ interface WhatsAppLeadModalProps {
     onClose: () => void
 }
 
+const LOWERCASE_NAME_PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e'])
+
+/**
+ * Formatea nombres propios en Title Case respetando preposiciones en español
+ * y conservando el espacio final mientras el usuario escribe.
+ */
+function formatPersonName(raw: string, preserveTrailingSpace = false): string {
+    const cleaned = raw.replace(/\s{2,}/g, ' ')
+    const hasTrailingSpace = preserveTrailingSpace && /\s$/.test(cleaned)
+    const trimmed = cleaned.trim()
+    if (!trimmed) return ''
+
+    const formatted = trimmed
+        .split(' ')
+        .map((word, index) => {
+            const lower = word.toLocaleLowerCase('es-MX')
+            if (index > 0 && LOWERCASE_NAME_PARTICLES.has(lower)) {
+                return lower
+            }
+            return lower.charAt(0).toLocaleUpperCase('es-MX') + lower.slice(1)
+        })
+        .join(' ')
+
+    return hasTrailingSpace ? `${formatted} ` : formatted
+}
+
 export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
     const [clientName, setClientName] = useState('')
     const [countryCode, setCountryCode] = useState<'+52' | '+1'>('+52')
@@ -38,7 +64,7 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
         e.preventDefault()
         if (!target) return
 
-        const trimmedName = clientName.trim()
+        const trimmedName = formatPersonName(clientName)
         const digits = clientPhone.replace(/\D/g, '')
 
         if (!trimmedName) {
@@ -74,8 +100,10 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
                 source: target.source || 'web',
             })
 
+            const cleanTitle = target.propertyTitle.trim()
+            const cleanLocation = target.propertyLocation.trim()
             const waMessage = encodeURIComponent(
-                `Hola, soy *${trimmedName}* y me interesa esta propiedad en Garza Casas:\n\n🏠 *${target.propertyTitle}*\n📍 ${target.propertyLocation}\n💰 ${target.priceLabel}\n🔗 ${target.propertyUrl}`
+                `Hola, soy *${trimmedName}* y me interesa esta propiedad en Garza Casas:\n\n▸ *Propiedad:* ${cleanTitle}\n▸ *Ubicación:* ${cleanLocation}\n▸ *Precio:* ${target.priceLabel}\n▸ *Ficha:* ${target.propertyUrl}`
             )
             const waUrl = `https://wa.me/${target.waNumber}?text=${waMessage}`
 
@@ -113,9 +141,10 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
                         <Input
                             id="lead-name"
                             type="text"
+                            autoCapitalize="words"
                             required
                             value={clientName}
-                            onChange={(e) => setClientName(e.target.value)}
+                            onChange={(e) => setClientName(formatPersonName(e.target.value, true))}
                             placeholder="Ej. Laura Martínez"
                             className="h-11 rounded-xl border-zinc-200 bg-zinc-50 text-zinc-700"
                         />
