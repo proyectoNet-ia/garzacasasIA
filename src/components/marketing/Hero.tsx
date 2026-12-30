@@ -59,9 +59,9 @@ export function Hero({ config }: HeroProps) {
             <div className="relative z-10 container mx-auto px-4 text-center md:px-6">
                 <div className="mx-auto max-w-5xl space-y-10">
                     <ScrollReveal className="space-y-4">
-                        <div className="inline-block rounded-lg bg-zinc-900/70 px-3 py-1 text-sm text-blue-300 border border-blue-400/30 backdrop-blur-md">
-                            <Badge variant="secondary" className="bg-blue-500/25 text-blue-300 border-blue-400/30 mr-2">Novedad</Badge>
-                            Análisis predictivo de precios disponible
+                        <div className="inline-block rounded-lg bg-zinc-900/70 px-3 py-1 text-xs sm:text-sm text-blue-300 border border-blue-400/30 backdrop-blur-md">
+                            <Badge variant="secondary" className="bg-blue-500/25 text-blue-300 border-blue-400/30 mr-2">IA + INEGI</Badge>
+                            Plusvalía y entorno urbano en tiempo real
                         </div>
                         <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
                             {config?.title || "Encuentra tu hogar ideal impulsado por IA"}
