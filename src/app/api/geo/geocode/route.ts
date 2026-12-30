@@ -48,11 +48,11 @@ export async function GET(req: Request) {
         }
 
         const { searchParams } = new URL(req.url)
-        const query = searchParams.get('q')?.trim() || ''
-        const colonia = searchParams.get('colonia')?.trim() || ''
-        const municipio = searchParams.get('municipio')?.trim() || ''
-        const estado = searchParams.get('estado')?.trim() || ''
-        const cp = searchParams.get('cp')?.trim() || ''
+        const query = (searchParams.get('q')?.trim() || '').slice(0, 300)
+        const colonia = (searchParams.get('colonia')?.trim() || '').slice(0, 120)
+        const municipio = (searchParams.get('municipio')?.trim() || '').slice(0, 120)
+        const estado = (searchParams.get('estado')?.trim() || '').slice(0, 80)
+        const cp = (searchParams.get('cp')?.trim() || '').slice(0, 10)
 
         // -------------------------------------------------------------
         // CASO 1: Es una URL válida y permitida de Google Maps
@@ -103,6 +103,7 @@ export async function GET(req: Request) {
                     headers: {
                         'User-Agent': 'GarzaCasasIA/1.0 (contacto@garzacasas.com)'
                     },
+                    signal: AbortSignal.timeout(5000),
                     next: { revalidate: 86400 } // Caché de 24 horas
                 })
 

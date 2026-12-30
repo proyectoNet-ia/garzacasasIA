@@ -71,6 +71,7 @@ export async function getPayPalAccessToken(): Promise<string> {
             'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: 'grant_type=client_credentials',
+        signal: AbortSignal.timeout(12000),
         cache: 'no-store',
     })
 
@@ -147,6 +148,7 @@ export async function createPayPalOrder(input: CreateOrderInput): Promise<PayPal
             Prefer: 'return=representation',
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(12000),
         cache: 'no-store',
     })
 
@@ -192,6 +194,7 @@ export async function capturePayPalOrder(orderId: string): Promise<PayPalCapture
             'Content-Type': 'application/json',
             Prefer: 'return=representation',
         },
+        signal: AbortSignal.timeout(12000),
         cache: 'no-store',
     })
 
@@ -235,6 +238,7 @@ export async function getPayPalOrderDetails(orderId: string) {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(12000),
         cache: 'no-store',
     })
 
@@ -279,6 +283,7 @@ export async function verifyPayPalWebhookSignature(
             webhook_id: webhookId,
             webhook_event: webhookEvent,
         }),
+        signal: AbortSignal.timeout(12000),
         cache: 'no-store',
     })
 

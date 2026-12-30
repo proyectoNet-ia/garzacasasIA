@@ -72,8 +72,6 @@ export async function getServiciosCercanos(
 ): Promise<ServiciosCercanos> {
     try {
         const establecimientos = await getEstablecimientosCercanos(lat, lng, radioMetros, 'todos')
-        
-        console.log(`[DEBUG INEGI] Encontrados ${establecimientos.length} negocios cerca de ${lat},${lng}`)
 
         const stats: ServiciosCercanos = {
             escuelas: 0,

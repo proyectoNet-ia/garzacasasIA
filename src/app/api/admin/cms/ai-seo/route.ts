@@ -49,8 +49,8 @@ export async function POST(req: NextRequest) {
         // Paquetes y servicios configurados actualmente en /admin/packages
         const { data: packages } = await serviceSupabase
             .from('subscriptions_config')
-            .select('name, price, features, properties_limit')
-            .order('price', { ascending: true })
+            .select('name, monthly_price, features')
+            .order('monthly_price', { ascending: true })
 
         const heroTitle = settings?.hero_title || 'Encuentra tu hogar ideal'
         const heroSubtitle = settings?.hero_subtitle || 'Plataforma inmobiliaria con inteligencia artificial'
@@ -59,9 +59,10 @@ export async function POST(req: NextRequest) {
         const detectedServices: string[] = []
         if (packages && packages.length > 0) {
             packages.forEach((pkg: any) => {
-                const priceLabel = pkg.price ? `$${pkg.price}/mes` : 'Gratis'
-                const feats = Array.isArray(pkg.features) ? pkg.features.slice(0, 2).join(', ') : ''
-                detectedServices.push(`Plan ${pkg.name} (${priceLabel}): ${feats || `${pkg.properties_limit || 'Varios'} propiedades`}`)
+                const priceLabel = pkg.monthly_price ? `$${pkg.monthly_price}/mes` : 'Gratis'
+                const feats = Array.isArray(pkg.features?.highlights) ? pkg.features.highlights.slice(0, 2).join(', ') : ''
+                const propLimit = pkg.features?.properties_limit
+                detectedServices.push(`Plan ${pkg.name} (${priceLabel}): ${feats || `${propLimit ?? 'Varios'} propiedades`}`)
             })
         } else {
             detectedServices.push('Planes para Agentes: Gratis, Pro ($599) y Enterprise')
@@ -98,7 +99,12 @@ Responde ÚNICAMENTE en formato JSON con la siguiente estructura (sin formato ma
   "keywords": "..."
 }`
 
-                const result = await model.generateContent(prompt)
+                const result = await Promise.race([
+                    model.generateContent(prompt),
+                    new Promise<never>((_, reject) =>
+                        setTimeout(() => reject(new Error('Gemini timeout (9s)')), 9000)
+                    ),
+                ])
                 const rawText = result.response.text().trim()
                 const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim()
                 const parsed = JSON.parse(cleanJson)

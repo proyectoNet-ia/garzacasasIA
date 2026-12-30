@@ -15,6 +15,16 @@ function getClient() {
     return new GoogleGenerativeAI(apiKey)
 }
 
+function parseJsonResponse<T>(rawText: string): T {
+    const stripped = rawText.replace(/```json\s*/gi, '').replace(/```/g, '').trim()
+    const firstBrace = stripped.indexOf('{')
+    const lastBrace = stripped.lastIndexOf('}')
+    const candidate = firstBrace !== -1 && lastBrace > firstBrace
+        ? stripped.slice(firstBrace, lastBrace + 1)
+        : stripped
+    return JSON.parse(candidate) as T
+}
+
 // ---- Tipos de entrada ----
 
 export interface DatosPropiedad {
@@ -143,10 +153,7 @@ Responde SOLO con JSON válido, sin texto adicional, con esta estructura exacta:
     const result = await model.generateContent(prompt)
     const texto = result.response.text().trim()
 
-    // Limpiar posibles marcadores de código que Gemini a veces agrega
-    const json = texto.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-
-    return JSON.parse(json)
+    return parseJsonResponse(texto)
 }
 
 // ---- Generador de artículo de blog ----
@@ -189,6 +196,5 @@ Responde en JSON con esta estructura:
 
     const result = await model.generateContent(prompt)
     const texto = result.response.text().trim()
-    const json = texto.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-    return JSON.parse(json)
+    return parseJsonResponse(texto)
 }
