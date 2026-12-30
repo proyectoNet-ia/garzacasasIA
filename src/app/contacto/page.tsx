@@ -2,8 +2,17 @@ import { Contact } from "@/components/marketing/Contact"
 import { SecondaryNavbar } from "@/components/layout/SecondaryNavbar"
 import { Footer } from "@/components/layout/Footer"
 import { getSiteSettings } from "@/lib/settings"
+import type { Metadata } from 'next'
 
 export const revalidate = 300
+
+export const metadata: Metadata = {
+    title: 'Contacto y Asesoría Inmobiliaria',
+    description: 'Contáctanos para comprar, rentar o publicar propiedades en todo México. Atención personalizada por WhatsApp, teléfono y correo.',
+    alternates: {
+        canonical: '/contacto',
+    },
+}
 
 export default async function ContactPage() {
     const contactConfig = await getSiteSettings('contact_config')

@@ -9,6 +9,7 @@ export const revalidate = 300
 export const metadata: Metadata = {
     title: 'Comparar Propiedades',
     description: 'Compara tus propiedades favoritas lado a lado para tomar la mejor decisión con Garza Casas.',
+    robots: { index: false, follow: true },
 }
 
 export default async function CompararPage() {

@@ -28,6 +28,8 @@ export default function robots(): MetadataRoute.Robots {
                     '/verifica-correo',
                     '/test-connection',
                     '/comparar',
+                    '/favoritos',
+                    '/offline',
                 ],
             },
             {

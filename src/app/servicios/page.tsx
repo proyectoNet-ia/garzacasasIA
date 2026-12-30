@@ -2,8 +2,17 @@ import { Services } from "@/components/marketing/Services"
 import { SecondaryNavbar } from "@/components/layout/SecondaryNavbar"
 import { Footer } from "@/components/layout/Footer"
 import { getSiteSettings } from "@/lib/settings"
+import type { Metadata } from 'next'
 
 export const revalidate = 300
+
+export const metadata: Metadata = {
+    title: 'Servicios Inteligentes Inmobiliarios',
+    description: 'Conoce las herramientas tecnológicas de Garza Casas: análisis con IA, datos oficiales INEGI y promoción inmobiliaria en todo México.',
+    alternates: {
+        canonical: '/servicios',
+    },
+}
 
 export default async function ServicesPage() {
     const contactConfig = await getSiteSettings('contact_config')

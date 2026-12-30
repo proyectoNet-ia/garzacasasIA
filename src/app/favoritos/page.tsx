@@ -9,6 +9,7 @@ export const revalidate = 300
 export const metadata: Metadata = {
     title: 'Mis Favoritos',
     description: 'Gestiona tus propiedades favoritas guardadas en Garza Casas.',
+    robots: { index: false, follow: true },
 }
 
 export default async function FavoritosPage() {

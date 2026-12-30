@@ -28,8 +28,47 @@ export default async function Home() {
     whatsapp: "https://wa.me/525512345678"
   }
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://garzacasas.com'
+  const socialLinks = [
+    contactConfig.instagram,
+    contactConfig.facebook,
+    contactConfig.linkedin,
+    contactConfig.twitter,
+    contactConfig.youtube,
+  ].filter((url): url is string => typeof url === 'string' && url.startsWith('http'))
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'RealEstateAgent',
+        name: 'Garza Casas',
+        url: siteUrl,
+        telephone: contactConfig.phone || undefined,
+        email: contactConfig.email || undefined,
+        areaServed: 'MX',
+        sameAs: socialLinks.length > 0 ? socialLinks : undefined,
+      },
+      {
+        '@type': 'WebSite',
+        name: 'Garza Casas',
+        url: siteUrl,
+        inLanguage: 'es-MX',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${siteUrl}/propiedades`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  }
+
   return (
     <div className="min-h-screen bg-white text-zinc-700 selection:bg-blue-600/30 selection:text-blue-900 font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
       <Navbar contactConfig={contactConfig} />
 
       <main>
