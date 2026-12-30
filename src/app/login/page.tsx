@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { LogIn, Loader2, Building2, Lock, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react'
+import { Loader2, Building2, Lock, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/brand/BrandLogo'
@@ -226,7 +226,6 @@ function LoginForm() {
                                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verificando...</>
                             ) : (
                                 <>
-                                    <LogIn className="mr-2 h-4 w-4" />
                                     Entrar
                                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                                 </>
