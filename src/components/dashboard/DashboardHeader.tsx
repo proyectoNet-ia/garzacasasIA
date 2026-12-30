@@ -20,7 +20,7 @@ export function DashboardHeader() {
                         <div className="bg-blue-600 shadow-blue-500/20 flex items-center justify-center w-9 h-9 rounded-xl transition-all">
                             <Building2 className="h-5 w-5 text-white" />
                         </div>
-                        <span className="text-xl font-black tracking-tighter text-zinc-900">
+                        <span className="text-xl font-black tracking-tighter text-zinc-700">
                             Garza <span className="text-blue-500">Casas</span>
                         </span>
                         </>
@@ -43,6 +43,7 @@ export function DashboardHeader() {
                 <Button
                     variant="ghost"
                     size="icon"
+                    aria-label="Abrir menú de navegación"
                     className="lg:hidden text-zinc-500 hover:text-zinc-900"
                     onClick={() => (window as any).__toggleMobileMenu?.()}
                 >

@@ -331,7 +331,7 @@ export default function AdminSalesPage() {
 
     if (loading) {
         return (
-            <div className="p-8 flex flex-col items-center justify-center min-h-[500px] space-y-4">
+            <div className="p-4 lg:p-8 flex flex-col items-center justify-center min-h-[500px] space-y-4">
                 <Loader2 className="h-10 w-10 animate-spin text-blue-600" />
                 <p className="text-sm font-bold text-zinc-500">Cargando métricas de ventas y facturación...</p>
             </div>
@@ -339,7 +339,7 @@ export default function AdminSalesPage() {
     }
 
     return (
-        <div className="p-8 space-y-8 max-w-7xl mx-auto">
+        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto">
             {/* ── Header ── */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-zinc-200">
                 <div>

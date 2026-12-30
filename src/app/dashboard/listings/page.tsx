@@ -57,7 +57,7 @@ export default function ListingsPage() {
 
         const { data } = await supabase
             .from('properties')
-            .select('*')
+            .select('id, title, location, price, property_type, status, main_image_url, created_at')
             .eq('agent_id', user.id)
             .order(sortBy, { ascending: sortDir === 'asc' })
 
@@ -133,7 +133,7 @@ export default function ListingsPage() {
     }
 
     return (
-        <div className="p-8 space-y-8">
+        <div className="space-y-6 lg:space-y-8">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -235,7 +235,7 @@ export default function ListingsPage() {
             <div className="space-y-4">
                 {/* Sort Controls */}
                 {!loading && filteredProperties.length > 0 && (
-                    <div className="flex items-center gap-2 text-xs text-zinc-500">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                         <ArrowUpDown className="h-3.5 w-3.5" />
                         <span className="font-bold uppercase tracking-wider">Ordenar:</span>
                         {(['created_at', 'price', 'title'] as const).map((field) => (
@@ -262,14 +262,24 @@ export default function ListingsPage() {
                 {loading ? (
                     <ListingSkeleton />
                 ) : filteredProperties.length === 0 ? (
-                    <Card className="border-zinc-200 rounded-2xl py-20">
-                        <div className="text-center">
-                            <div className="text-zinc-200 mb-4">
-                                <Tag className="h-16 w-16 mx-auto" />
+                    <Card className="border-zinc-200 rounded-2xl py-16 px-6">
+                        <div className="text-center space-y-4">
+                            <div className="text-zinc-200">
+                                <Tag className="h-14 w-14 mx-auto" />
                             </div>
                             <p className="text-zinc-500 font-medium">
                                 {searchTerm ? 'No se encontraron coincidencias.' : 'Aún no tienes propiedades publicadas.'}
                             </p>
+                            {!searchTerm && (
+                                <Button
+                                    onClick={handleCreateNew}
+                                    disabled={!usage.can_create_property && !isUnlimited}
+                                    className="gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    Publicar mi primera propiedad
+                                </Button>
+                            )}
                         </div>
                     </Card>
                 ) : (

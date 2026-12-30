@@ -65,7 +65,7 @@ export default async function AdminDashboard() {
     ]
 
     return (
-        <div className="p-8 space-y-8">
+        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8">
             {/* Header */}
             <div>
                 <h1 className="text-3xl font-black text-zinc-900">Dashboard Admin</h1>

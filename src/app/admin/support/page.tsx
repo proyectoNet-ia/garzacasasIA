@@ -330,7 +330,7 @@ export default function AdminSupportPage() {
     }
 
     return (
-        <div className="p-8 space-y-8 max-w-[1600px] mx-auto h-[calc(100vh-2rem)] flex flex-col">
+        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8 max-w-[1600px] mx-auto lg:h-[calc(100vh-2rem)] flex flex-col">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
                 <div>

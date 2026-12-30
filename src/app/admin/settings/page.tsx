@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { Loader2, Save, Building2, Plus, Trash2, Phone, Mail, Instagram, Facebook, ArrowRight, FileText, Sparkles } from 'lucide-react'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Loader2, Save, Building2, Phone, Mail, Instagram, Facebook, ArrowRight, FileText, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
 const supabase = createClient()
@@ -23,8 +22,6 @@ export default function AdminSettings() {
         instagram: '',
         facebook: ''
     })
-    const [plans, setPlans] = useState<any[]>([])
-    const [expandedPlan, setExpandedPlan] = useState<string | null>(null)
 
     useEffect(() => {
         async function fetchData() {
@@ -32,7 +29,7 @@ export default function AdminSettings() {
                 // Fetch Global Settings (Flat Columns, id=1)
                 const { data: siteData } = await supabase
                     .from('site_settings')
-                    .select('*')
+                    .select('contact_phone, contact_email, contact_whatsapp, social_instagram, social_facebook')
                     .eq('id', 1)
                     .single()
 
@@ -44,16 +41,6 @@ export default function AdminSettings() {
                         instagram: siteData.social_instagram || '',
                         facebook: siteData.social_facebook || ''
                     })
-                }
-
-                // Fetch Plans
-                const { data: plansData } = await supabase
-                    .from('subscriptions_config')
-                    .select('*')
-                    .order('priority', { ascending: true })
-
-                if (plansData) {
-                    setPlans(plansData)
                 }
             } catch (error) {
                 console.error('Error fetching admin settings:', error)
@@ -89,79 +76,6 @@ export default function AdminSettings() {
             toast.error('Error guardando contacto: ' + error.message)
         } finally {
             setSaving(false)
-        }
-    }
-
-    async function handleUpdatePlan(planId: string, updates: any) {
-        const { error } = await supabase
-            .from('subscriptions_config')
-            .update(updates)
-            .eq('id', planId)
-
-        if (error) {
-            toast.error('Error actualizando plan: ' + error.message)
-        } else {
-            setPlans(plans.map(p => p.id === planId ? { ...p, ...updates } : p))
-        }
-    }
-
-    function updatePlanFeature(planId: string, featureKey: string, value: any) {
-        const plan = plans.find(p => p.id === planId)
-        if (!plan) return
-
-        const updatedFeatures = {
-            ...(plan.features || {}),
-            [featureKey]: value
-        }
-
-        handleUpdatePlan(planId, { features: updatedFeatures })
-    }
-
-    async function handleDeletePlan(planId: string) {
-        if (!confirm('¿Estás seguro de eliminar este plan?')) return
-
-        const { error } = await supabase
-            .from('subscriptions_config')
-            .delete()
-            .eq('id', planId)
-
-        if (error) {
-            toast.error('Error eliminando plan: ' + error.message)
-        } else {
-            setPlans(plans.filter(p => p.id !== planId))
-            toast.success('Plan eliminado correctamente')
-        }
-    }
-
-    async function handleAddPlan() {
-        const newPlan = {
-            name: 'Nuevo Plan',
-            monthly_price: 0,
-            yearly_price: 0,
-            description: 'Descripción del plan',
-            priority: plans.length + 1,
-            features: {
-                properties_limit: 5,
-                images_per_property: 3,
-                priority_tier: 1,
-                ai_analysis: false,
-                advanced_stats: false,
-                priority_support: false,
-                featured_badge: false
-            }
-        }
-
-        const { data, error } = await supabase
-            .from('subscriptions_config')
-            .insert(newPlan)
-            .select()
-            .single()
-
-        if (error) {
-            toast.error('Error creando plan: ' + error.message)
-        } else if (data) {
-            setPlans([...plans, data])
-            toast.success('Plan creado correctamente')
         }
     }
 

@@ -45,10 +45,10 @@ export function DashboardSidebar() {
         async function fetchProfile() {
             const { data: { user } } = await supabase.auth.getUser()
             if (user) {
-                // Initial Fetch
+                // Initial Fetch (columnas explícitas)
                 const { data: profileData } = await supabase
                     .from('profiles')
-                    .select('*, subscription_plan, is_unlimited, role')
+                    .select('id, full_name, email, subscription_plan, is_unlimited, role')
                     .eq('id', user.id)
                     .single()
 
@@ -112,7 +112,7 @@ export function DashboardSidebar() {
             if (propertiesChannel) supabase.removeChannel(propertiesChannel)
             if (profileChannel) supabase.removeChannel(profileChannel)
         }
-    }, [supabase, pathname])
+    }, [supabase])
 
     // Close mobile menu on path change
     useEffect(() => {
@@ -179,13 +179,22 @@ export function DashboardSidebar() {
                                 <div className="bg-blue-600 shadow-blue-500/20 flex items-center justify-center w-9 h-9 rounded-xl transition-all shrink-0">
                                     <Building2 className="h-5 w-5 text-white" />
                                 </div>
-                                <span className="text-xl font-black tracking-tighter text-zinc-900 truncate">
+                                <span className="text-xl font-black tracking-tighter text-zinc-700 truncate">
                                     Garza <span className="text-blue-500">Casas</span>
                                 </span>
                                 </>
                             }
                         />
                     </Link>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Cerrar menú"
+                        onClick={() => setMobileOpen(false)}
+                        className="h-9 w-9 text-zinc-500 hover:text-zinc-900 shrink-0"
+                    >
+                        <X className="h-5 w-5" />
+                    </Button>
                 </div>
             )}
 
@@ -353,19 +362,6 @@ export function DashboardSidebar() {
                     <SidebarContent isMobile />
                 </motion.aside>
             </div>
-
-            {/* Mobile Floating Button */}
-            {!mobileOpen && (
-                <div className="fixed bottom-6 right-6 z-40 lg:hidden">
-                    <Button
-                        size="icon"
-                        onClick={() => setMobileOpen(true)}
-                        className="h-14 w-14 rounded-full bg-blue-600 text-white shadow-xl shadow-blue-500/40 hover:scale-110 active:scale-95 transition-all"
-                    >
-                        <Menu className="h-6 w-6" />
-                    </Button>
-                </div>
-            )}
         </>
     )
 }

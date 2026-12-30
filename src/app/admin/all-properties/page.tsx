@@ -18,7 +18,7 @@ export default async function AdminAllProperties() {
     const propertiesList = properties || []
 
     return (
-        <div className="p-8 space-y-8">
+        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8">
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>

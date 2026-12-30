@@ -183,7 +183,7 @@ export default function AdminAnalyticsPage() {
     ]
 
     return (
-        <div className="p-8 space-y-8 animate-in fade-in duration-500">
+        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8 animate-in fade-in duration-500">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -227,7 +227,7 @@ export default function AdminAnalyticsPage() {
                             <CardTitle className="text-xl">Ranking de Agentes</CardTitle>
                             <CardDescription>Desempeño individual de cada agente</CardDescription>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Button
                                 variant={sortBy === 'views' ? 'default' : 'outline'}
                                 size="sm"
@@ -264,49 +264,51 @@ export default function AdminAnalyticsPage() {
                             {agents.map((agent, i) => (
                                 <div
                                     key={agent.id}
-                                    className="flex items-center gap-4 p-6 rounded-2xl border border-zinc-100 hover:bg-zinc-50 transition-all hover:shadow-md"
+                                    className="flex flex-col lg:flex-row lg:items-center gap-4 p-4 lg:p-6 rounded-2xl border border-zinc-100 hover:bg-zinc-50 transition-all hover:shadow-md"
                                 >
-                                    {/* Ranking Badge */}
-                                    <div className="relative shrink-0">
-                                        {i < 3 && (
-                                            <div className="absolute -top-2 -right-2 z-10">
-                                                {i === 0 && <Crown className="h-6 w-6 text-amber-500 fill-amber-500" />}
-                                                {i === 1 && <Award className="h-6 w-6 text-zinc-400 fill-zinc-400" />}
-                                                {i === 2 && <Award className="h-6 w-6 text-orange-600 fill-orange-600" />}
+                                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                                        {/* Ranking Badge */}
+                                        <div className="relative shrink-0">
+                                            {i < 3 && (
+                                                <div className="absolute -top-2 -right-2 z-10">
+                                                    {i === 0 && <Crown className="h-6 w-6 text-amber-500 fill-amber-500" />}
+                                                    {i === 1 && <Award className="h-6 w-6 text-zinc-400 fill-zinc-400" />}
+                                                    {i === 2 && <Award className="h-6 w-6 text-orange-600 fill-orange-600" />}
+                                                </div>
+                                            )}
+                                            <div className={`flex items-center justify-center h-12 w-12 lg:h-14 lg:w-14 rounded-xl font-black text-base lg:text-lg shrink-0 ${i === 0 ? 'bg-amber-500 text-white' :
+                                                i === 1 ? 'bg-zinc-400 text-white' :
+                                                    i === 2 ? 'bg-orange-600 text-white' :
+                                                        'bg-zinc-100 text-zinc-600'
+                                                }`}>
+                                                #{i + 1}
                                             </div>
-                                        )}
-                                        <div className={`flex items-center justify-center h-14 w-14 rounded-xl font-black text-lg shrink-0 ${i === 0 ? 'bg-amber-500 text-white' :
-                                            i === 1 ? 'bg-zinc-400 text-white' :
-                                                i === 2 ? 'bg-orange-600 text-white' :
-                                                    'bg-zinc-100 text-zinc-600'
-                                            }`}>
-                                            #{i + 1}
+                                        </div>
+
+                                        {/* Avatar */}
+                                        <div className="h-12 w-12 lg:h-14 lg:w-14 rounded-xl overflow-hidden bg-zinc-100 shrink-0 ring-2 ring-zinc-200">
+                                            {agent.avatar_url ? (
+                                                <img
+                                                    src={agent.avatar_url}
+                                                    alt={agent.full_name}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="h-full w-full flex items-center justify-center bg-blue-600 text-white font-bold text-lg lg:text-xl">
+                                                    {agent.full_name?.charAt(0) || agent.email?.charAt(0) || '?'}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Agent Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-bold text-zinc-900 truncate">{agent.full_name || 'Sin nombre'}</h4>
+                                            <p className="text-sm text-zinc-500 truncate">{agent.company_name || agent.email}</p>
                                         </div>
                                     </div>
 
-                                    {/* Avatar */}
-                                    <div className="h-14 w-14 rounded-xl overflow-hidden bg-zinc-100 shrink-0 ring-2 ring-zinc-200">
-                                        {agent.avatar_url ? (
-                                            <img
-                                                src={agent.avatar_url}
-                                                alt={agent.full_name}
-                                                className="h-full w-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className="h-full w-full flex items-center justify-center bg-blue-600 text-white font-bold text-xl">
-                                                {agent.full_name?.charAt(0) || agent.email?.charAt(0) || '?'}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Agent Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <h4 className="font-bold text-zinc-900 truncate">{agent.full_name || 'Sin nombre'}</h4>
-                                        <p className="text-sm text-zinc-500 truncate">{agent.company_name || agent.email}</p>
-                                    </div>
-
-                                    {/* Stats Grid */}
-                                    <div className="hidden lg:grid grid-cols-5 gap-6 shrink-0">
+                                    {/* Stats Grid (visible en móvil y desktop) */}
+                                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 lg:gap-6 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-zinc-100">
                                         <div className="text-center">
                                             <div className="flex items-center justify-center gap-1 text-emerald-600 font-bold">
                                                 <UserCheck className="h-4 w-4" />

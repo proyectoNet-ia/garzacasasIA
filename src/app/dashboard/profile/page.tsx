@@ -188,7 +188,7 @@ export default function ProfilePage() {
     const isAdmin = profile?.role === 'admin'
 
     return (
-        <div className="p-8 max-w-5xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <div className="max-w-5xl mx-auto space-y-6 lg:space-y-8 animate-in fade-in duration-500">
             <div>
                 <h1 className="text-3xl font-black text-zinc-900">Configuración de Perfil</h1>
                 <p className="text-zinc-500 mt-2">Gestiona tu identidad pública y datos de contacto</p>

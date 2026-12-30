@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { FileText, Save, Image as ImageIcon, Upload, Loader2, Facebook, Instagram, Linkedin, Twitter, Youtube, RotateCcw, AlertCircle, CheckCircle, Sparkles, RefreshCw, Bot, Phone, Mail, MessageSquare } from 'lucide-react'
 import { DEFAULT_CONTACT_CONFIG } from '@/lib/settings'
 import { CMSSkeleton } from '@/components/admin/AdminSkeletons'
+import { StatusModal } from '@/components/ui/StatusModal'
 import { toast } from 'sonner'
 import { analyzeLogoFileLuminance } from '@/lib/brand'
 import { cn } from '@/lib/utils'
@@ -39,6 +40,7 @@ export default function AdminCMS() {
     const [heroSubtitle, setHeroSubtitle] = useState('')
     const [heroImageUrl, setHeroImageUrl] = useState('')
     const [heroImageDimensions, setHeroImageDimensions] = useState<{ width: number, height: number } | null>(null)
+    const [restoreHeroModalOpen, setRestoreHeroModalOpen] = useState(false)
     const heroFileRef = useRef<HTMLInputElement>(null)
 
     // Site Icon
@@ -232,10 +234,13 @@ export default function AdminCMS() {
     }
 
     const handleRestoreDefaultHero = () => {
-        if (confirm('¿Estás seguro de restaurar la imagen original del Hero?')) {
-            setHeroImageUrl(DEFAULT_HERO_IMAGE)
-            toast.success('Imagen del Hero restaurada a la original')
-        }
+        setRestoreHeroModalOpen(true)
+    }
+
+    const confirmRestoreDefaultHero = () => {
+        setHeroImageUrl(DEFAULT_HERO_IMAGE)
+        setRestoreHeroModalOpen(false)
+        toast.success('Imagen del Hero restaurada a la original')
     }
 
     const handleIconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -367,7 +372,7 @@ export default function AdminCMS() {
     const isDefaultHeroImage = heroImageUrl === DEFAULT_HERO_IMAGE
 
     return (
-        <div className="p-8 space-y-8">
+        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8">
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-black text-zinc-900">CMS - Gestión de Contenido</h1>
@@ -762,6 +767,17 @@ export default function AdminCMS() {
                     </CardContent>
                 </Card>
             </div>
+
+            <StatusModal
+                open={restoreHeroModalOpen}
+                onOpenChange={setRestoreHeroModalOpen}
+                type="warning"
+                title="¿Restaurar imagen del Hero?"
+                description="Se reemplazará la imagen actual por la fotografía original predeterminada. Recuerda guardar los cambios del CMS para aplicarlo."
+                confirmLabel="Sí, restaurar original"
+                onConfirm={confirmRestoreDefaultHero}
+                onCancel={() => setRestoreHeroModalOpen(false)}
+            />
         </div>
     )
 }

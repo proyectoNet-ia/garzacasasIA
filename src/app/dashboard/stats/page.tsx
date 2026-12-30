@@ -17,6 +17,7 @@ export default function StatsPage() {
     const [loading, setLoading] = useState(true)
     const [stats, setStats] = useState<any>(null)
     const [topProperties, setTopProperties] = useState<any[]>([])
+    const [totalLeadsCount, setTotalLeadsCount] = useState(0)
     const [leads, setLeads] = useState<any[]>([])
     const [refreshing, setRefreshing] = useState(false)
     const { planName, isUnlimited, loading: limitsLoading } = useSubscriptionLimits()
@@ -43,15 +44,16 @@ export default function StatsPage() {
             const topProps = await getTopProperties(user.id, 5)
             setTopProperties(topProps)
 
-            // Fetch recent leads for this agent
-            const { data: leadsData } = await supabase
+            // Fetch recent leads for this agent + exact total count
+            const { data: leadsData, count: leadsTotal } = await supabase
                 .from('leads')
-                .select('id, client_name, client_phone, message, created_at, property:properties(id, title)')
+                .select('id, client_name, client_phone, message, created_at, property:properties(id, title)', { count: 'exact' })
                 .eq('agent_id', user.id)
                 .order('created_at', { ascending: false })
                 .limit(20)
 
             setLeads(leadsData || [])
+            setTotalLeadsCount(leadsTotal ?? (leadsData?.length || 0))
         } catch (error) {
             console.error('Error fetching stats:', error)
         } finally {
@@ -85,12 +87,11 @@ export default function StatsPage() {
     const statCards = [
         {
             title: 'Leads Capturados',
-            value: leads.length,
+            value: totalLeadsCount,
             icon: UserCheck,
             color: 'text-emerald-600',
             bgColor: 'bg-emerald-50',
-            trend: 'WhatsApp',
-            trendUp: true
+            badge: 'WhatsApp',
         },
         {
             title: 'Total de Vistas',
@@ -98,8 +99,7 @@ export default function StatsPage() {
             icon: Eye,
             color: 'text-blue-600',
             bgColor: 'bg-blue-50',
-            trend: '+12%',
-            trendUp: true
+            badge: 'Acumulado',
         },
         {
             title: 'Clicks en WhatsApp',
@@ -107,8 +107,7 @@ export default function StatsPage() {
             icon: MessageSquare,
             color: 'text-green-600',
             bgColor: 'bg-green-50',
-            trend: '+8%',
-            trendUp: true
+            badge: 'Directos',
         },
         {
             title: 'Llamadas Telefónicas',
@@ -116,8 +115,7 @@ export default function StatsPage() {
             icon: Phone,
             color: 'text-purple-600',
             bgColor: 'bg-purple-50',
-            trend: '+5%',
-            trendUp: true
+            badge: 'Directas',
         },
         {
             title: 'Propiedades Favoritas',
@@ -125,13 +123,12 @@ export default function StatsPage() {
             icon: Heart,
             color: 'text-red-600',
             bgColor: 'bg-red-50',
-            trend: '-2%',
-            trendUp: false
+            badge: 'Guardadas',
         }
     ]
 
     return (
-        <div className="p-4 lg:p-8 space-y-6 lg:space-y-8 animate-in fade-in duration-500">
+        <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -167,9 +164,8 @@ export default function StatsPage() {
                                 <div className={`h-10 w-10 lg:h-12 lg:w-12 rounded-xl lg:rounded-2xl ${stat.bgColor} flex items-center justify-center`}>
                                     <stat.icon className={`h-5 w-5 lg:h-6 lg:w-6 ${stat.color}`} />
                                 </div>
-                                <div className={`hidden sm:flex items-center gap-0.5 text-[10px] lg:text-sm font-bold ${stat.trendUp ? 'text-green-600' : 'text-red-600'}`}>
-                                    {stat.trendUp ? <ArrowUpRight className="h-3 w-3 lg:h-4 lg:w-4" /> : <ArrowDownRight className="h-3 w-3 lg:h-4 lg:w-4" />}
-                                    {stat.trend}
+                                <div className="hidden sm:flex items-center gap-0.5 text-[10px] lg:text-xs font-semibold text-zinc-400">
+                                    {stat.badge}
                                 </div>
                             </div>
                             <div className="space-y-0.5 lg:space-y-1">
