@@ -5,7 +5,7 @@ import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { COOKIE_CONSENT_KEY } from "@/lib/analytics"
+import { COOKIE_CONSENT_KEY, USER_PREFERENCES_KEY } from "@/lib/analytics"
 
 export function CookieConsentBanner() {
     const [visible, setVisible] = useState(false)
@@ -26,6 +26,7 @@ export function CookieConsentBanner() {
             localStorage.setItem(COOKIE_CONSENT_KEY, choice)
             if (choice === "essential") {
                 localStorage.removeItem("analytics_session_id")
+                localStorage.removeItem(USER_PREFERENCES_KEY)
             }
         } catch {
             // Ignorar errores de cuota

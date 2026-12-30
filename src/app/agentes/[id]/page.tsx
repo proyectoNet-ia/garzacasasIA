@@ -20,6 +20,7 @@ import Link from 'next/link'
 import { trackPropertyInteraction } from '@/lib/analytics'
 import { cn, formatPrice } from '@/lib/utils'
 import { motion } from 'framer-motion'
+import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
 
 export default function AgentProfilePage() {
     const { id } = useParams()
@@ -28,6 +29,7 @@ export default function AgentProfilePage() {
     const [properties, setProperties] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
     const [contactConfig, setContactConfig] = useState<any>(null)
+    const [leadTarget, setLeadTarget] = useState<WhatsAppLeadTarget | null>(null)
     const supabase = createClient()
 
     useEffect(() => {
@@ -176,13 +178,17 @@ export default function AgentProfilePage() {
                                 <div className="flex flex-wrap gap-3 mt-6 justify-center md:justify-start">
                                     {waNumber && (
                                         <Button
-                                            asChild
+                                            type="button"
+                                            onClick={() => setLeadTarget({
+                                                agentId: agent.id,
+                                                agentName: agent.full_name || 'Asesor Garza Casas',
+                                                waNumber,
+                                                source: 'agent_profile'
+                                            })}
                                             className="h-12 px-6 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-bold shadow-lg shadow-green-600/20 gap-2"
                                         >
-                                            <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer">
-                                                <IconWhatsApp className="h-5 w-5" />
-                                                WhatsApp
-                                            </a>
+                                            <IconWhatsApp className="h-5 w-5" />
+                                            WhatsApp
                                         </Button>
                                     )}
                                     {agent.phone && (
@@ -354,6 +360,7 @@ export default function AgentProfilePage() {
                 </div>
             </main>
 
+            <WhatsAppLeadModal target={leadTarget} onClose={() => setLeadTarget(null)} />
             <Footer contactConfig={contactConfig} />
         </div>
     )

@@ -9,6 +9,7 @@ import { IconWhatsApp } from "@/components/ui/SocialIcons"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 import { createClient } from "@/lib/supabase-client"
 import Link from 'next/link'
+import { WhatsAppLeadModal, type WhatsAppLeadTarget } from "./WhatsAppLeadModal"
 
 interface Agent {
     id: string
@@ -57,6 +58,7 @@ export function Agents() {
     const [agents, setAgents] = useState<Agent[]>([])
     const [loading, setLoading] = useState(true)
     const [supabase] = useState(() => createClient())
+    const [leadTarget, setLeadTarget] = useState<WhatsAppLeadTarget | null>(null)
 
     useEffect(() => {
         async function fetchAgents() {
@@ -193,15 +195,19 @@ export function Agents() {
                                     <div className="px-2 pt-2">
                                         {/* Contact or View Profile */}
                                         {agent.whatsapp ? (
-                                            <a
-                                                href={`https://wa.me/${agent.whatsapp.replace(/\D/g, '')}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex w-full h-11 rounded-xl bg-green-600 hover:bg-green-700 transition-all text-white font-bold items-center justify-center gap-2 shadow-sm text-xs"
+                                            <button
+                                                type="button"
+                                                onClick={() => setLeadTarget({
+                                                    agentId: agent.id,
+                                                    agentName: agent.full_name || 'Asesor Garza Casas',
+                                                    waNumber: agent.whatsapp!.replace(/\D/g, ''),
+                                                    source: 'agent_card'
+                                                })}
+                                                className="flex w-full h-11 rounded-xl bg-green-600 hover:bg-green-700 transition-all text-white font-bold items-center justify-center gap-2 shadow-sm text-xs cursor-pointer"
                                             >
                                                 <IconWhatsApp className="h-4 w-4" />
                                                 Contactar por WhatsApp
-                                            </a>
+                                            </button>
                                         ) : (
                                             <Link href={`/agentes/${agent.id}`}>
                                                 <Button className="w-full h-11 rounded-xl bg-zinc-950 text-white hover:bg-blue-600 transition-all font-bold gap-2 text-xs">
@@ -223,6 +229,8 @@ export function Agents() {
                     </>
                 )}
             </div>
+
+            <WhatsAppLeadModal target={leadTarget} onClose={() => setLeadTarget(null)} />
         </section>
     )
 }

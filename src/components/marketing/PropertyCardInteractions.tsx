@@ -5,6 +5,7 @@ import { Heart, Scale } from "lucide-react"
 import { useInteractions } from "@/providers/InteractionsProvider"
 import { cn } from "@/lib/utils"
 import { useState, useEffect } from "react"
+import { recordUserAffinity } from "@/lib/analytics"
 
 interface PropertyCardInteractionsProps {
     property: any
@@ -26,6 +27,14 @@ export function PropertyCardInteractions({ property, variant }: PropertyCardInte
                 size="icon"
                 onClick={(e) => {
                     e.preventDefault()
+                    if (!active) {
+                        recordUserAffinity({
+                            propertyType: property.property_type,
+                            listingType: property.listing_type,
+                            location: property.location,
+                            price: property.price,
+                        }, 3)
+                    }
                     toggleFavorite(property.id)
                 }}
                 className={cn(
@@ -46,6 +55,14 @@ export function PropertyCardInteractions({ property, variant }: PropertyCardInte
             <button
                 onClick={(e) => {
                     e.preventDefault()
+                    if (!active) {
+                        recordUserAffinity({
+                            propertyType: property.property_type,
+                            listingType: property.listing_type,
+                            location: property.location,
+                            price: property.price,
+                        }, 2)
+                    }
                     toggleCompare(property)
                 }}
                 className={cn(

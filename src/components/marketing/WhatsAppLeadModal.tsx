@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,14 +13,15 @@ import { toast } from 'sonner'
 import { handlePhoneChange } from '@/hooks/usePhoneFormat'
 
 export interface WhatsAppLeadTarget {
-    propertyId: string
+    propertyId?: string | null
     agentId: string
-    propertyTitle: string
-    propertyLocation: string
-    priceLabel: string
-    propertyUrl: string
+    agentName?: string
+    propertyTitle?: string
+    propertyLocation?: string
+    priceLabel?: string
+    propertyUrl?: string
     waNumber: string
-    source?: 'card' | 'detail' | 'mobile_bar'
+    source?: 'card' | 'detail' | 'mobile_bar' | 'agent_card' | 'agent_profile'
 }
 
 interface WhatsAppLeadModalProps {
@@ -58,7 +59,16 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
     const [clientName, setClientName] = useState('')
     const [countryCode, setCountryCode] = useState<'+52' | '+1'>('+52')
     const [clientPhone, setClientPhone] = useState('')
+    const [honeypot, setHoneypot] = useState('')
     const [submitting, setSubmitting] = useState(false)
+    const openedAtRef = useRef<number>(Date.now())
+
+    useEffect(() => {
+        if (target) {
+            openedAtRef.current = Date.now()
+            setHoneypot('')
+        }
+    }, [target])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -82,11 +92,15 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    propertyId: target.propertyId,
+                    propertyId: target.propertyId || null,
                     agentId: target.agentId,
                     clientName: trimmedName,
                     clientPhone: `${countryCode} ${clientPhone.trim()}`,
-                    message: `Interés por WhatsApp (${target.source || 'web'}): ${target.propertyTitle}`,
+                    message: target.propertyTitle
+                        ? `Interés por WhatsApp (${target.source || 'web'}): ${target.propertyTitle}`
+                        : `Asesoría directa por WhatsApp (${target.source || 'agent'})`,
+                    website: honeypot,
+                    openedAt: openedAtRef.current,
                 }),
             })
 
@@ -95,16 +109,17 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
                 throw new Error(err.error || 'No se pudo registrar tu solicitud')
             }
 
-            // Registrar también la interacción de analítica si aplica
-            trackPropertyInteraction(target.propertyId, target.agentId, 'whatsapp_click', {
-                source: target.source || 'web',
-            })
+            // Registrar también la interacción de analítica si aplica a una propiedad
+            if (target.propertyId) {
+                trackPropertyInteraction(target.propertyId, target.agentId, 'whatsapp_click', {
+                    source: target.source || 'web',
+                })
+            }
 
-            const cleanTitle = target.propertyTitle.trim()
-            const cleanLocation = target.propertyLocation.trim()
-            const waMessage = encodeURIComponent(
-                `Hola, soy *${trimmedName}* y me interesa esta propiedad en Garza Casas:\n\n▸ *Propiedad:* ${cleanTitle}\n▸ *Ubicación:* ${cleanLocation}\n▸ *Precio:* ${target.priceLabel}\n▸ *Ficha:* ${target.propertyUrl}`
-            )
+            const rawMessage = target.propertyTitle
+                ? `Hola, soy *${trimmedName}* y me interesa esta propiedad en Garza Casas:\n\n▸ *Propiedad:* ${target.propertyTitle.trim()}\n▸ *Ubicación:* ${(target.propertyLocation || '').trim()}\n▸ *Precio:* ${target.priceLabel || 'Consultar'}\n▸ *Ficha:* ${target.propertyUrl || ''}`
+                : `Hola *${target.agentName || 'Asesor'}*, soy *${trimmedName}* y me gustaría recibir asesoría inmobiliaria en Garza Casas.`
+            const waMessage = encodeURIComponent(rawMessage)
             const waUrl = `https://wa.me/${target.waNumber}?text=${waMessage}`
 
             window.open(waUrl, '_blank', 'noopener,noreferrer')
@@ -129,11 +144,26 @@ export function WhatsAppLeadModal({ target, onClose }: WhatsAppLeadModalProps) {
                         Contactar por WhatsApp
                     </DialogTitle>
                     <DialogDescription className="text-sm text-zinc-500">
-                        Déjanos tus datos para enviarte la ficha de <span className="font-semibold text-zinc-700">{target?.propertyTitle}</span> y conectar directo con el asesor.
+                        {target?.propertyTitle ? (
+                            <>Déjanos tus datos para enviarte la ficha de <span className="font-semibold text-zinc-700">{target.propertyTitle}</span> y conectar directo con el asesor.</>
+                        ) : (
+                            <>Déjanos tus datos para conectar directo por WhatsApp con <span className="font-semibold text-zinc-700">{target?.agentName || 'el asesor'}</span>.</>
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+                    {/* Campo honeypot anti-spam oculto para usuarios */}
+                    <input
+                        type="text"
+                        name="website"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        className="sr-only"
+                    />
                     <div className="space-y-1.5">
                         <Label htmlFor="lead-name" className="text-xs font-bold uppercase tracking-wider text-zinc-600">
                             Tu nombre

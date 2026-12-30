@@ -10,8 +10,7 @@ CREATE POLICY "Anyone can create property leads"
     FOR INSERT
     TO anon, authenticated
     WITH CHECK (
-        property_id IS NOT NULL
-        AND agent_id IS NOT NULL
+        agent_id IS NOT NULL
         AND length(trim(client_name)) > 0
     );
 

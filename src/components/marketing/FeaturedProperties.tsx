@@ -11,7 +11,7 @@ import { PropertyCardInteractions } from "./PropertyCardInteractions"
 import { useSearch } from "@/providers/SearchProvider"
 import { createClient } from "@/lib/supabase-client"
 import { PropertyGridSkeleton } from "./PropertySkeletons"
-import { trackPropertyInteraction } from "@/lib/analytics"
+import { trackPropertyInteraction, getUserAffinity, scorePropertyByAffinity } from "@/lib/analytics"
 import { cn } from "@/lib/utils"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 
@@ -37,6 +37,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
     const [leadTarget, setLeadTarget] = useState<WhatsAppLeadTarget | null>(null)
+    const [isPersonalized, setIsPersonalized] = useState(false)
 
     // Use state initializer to create stable client instance once
     const [supabase] = useState(() => createClient())
@@ -124,6 +125,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
             const newData = data || []
 
             if (randomize && isInitial) {
+                const affinity = getUserAffinity()
                 const tieredGroups: { [key: number]: any[] } = {}
                 newData.forEach((p: any) => {
                     const tier = p.priority_tier || 0
@@ -131,15 +133,22 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                     tieredGroups[tier].push(p)
                 })
 
-                let randomizedList: any[] = []
+                let orderedList: any[] = []
                 const tiers = Object.keys(tieredGroups).map(Number).sort((a, b) => b - a)
                 tiers.forEach(tier => {
-                    const shuffled = [...tieredGroups[tier]].sort(() => Math.random() - 0.5)
-                    randomizedList = [...randomizedList, ...shuffled]
+                    const group = [...tieredGroups[tier]]
+                    if (affinity) {
+                        group.sort((a, b) => scorePropertyByAffinity(b, affinity) - scorePropertyByAffinity(a, affinity))
+                    } else {
+                        group.sort(() => Math.random() - 0.5)
+                    }
+                    orderedList = [...orderedList, ...group]
                 })
-                setProperties(randomizedList)
+                setIsPersonalized(Boolean(affinity))
+                setProperties(orderedList)
                 setHasMore(false)
             } else {
+                setIsPersonalized(false)
                 setProperties(prev => {
                     const combined = (isInitial || sidebarLayout) ? newData : [...prev, ...newData]
                     return Array.from(new Map(combined.map(item => [item.id, item])).values())
@@ -197,9 +206,16 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                     <ScrollReveal className="space-y-4 max-w-2xl text-left w-full flex items-center justify-between">
                         {!sidebarLayout ? (
                             <div>
-                                <Badge variant="outline" className="border-blue-500/20 bg-blue-500/5 text-blue-600 rounded-full px-4 py-1 uppercase tracking-widest text-[10px] font-bold">
-                                    Catálogo Premium
-                                </Badge>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline" className="border-blue-500/20 bg-blue-500/5 text-blue-600 rounded-full px-4 py-1 uppercase tracking-widest text-[10px] font-bold">
+                                        Catálogo Premium
+                                    </Badge>
+                                    {isPersonalized && (
+                                        <Badge className="bg-blue-50 text-blue-600 border border-blue-200 rounded-full px-3 py-1 uppercase tracking-widest text-[10px] font-bold">
+                                            Personalizado para ti
+                                        </Badge>
+                                    )}
+                                </div>
                                 <h2 className="text-4xl font-black tracking-tighter text-zinc-700 sm:text-7xl font-heading leading-[0.9] transition-colors mt-4">
                                     Propiedades <span className="text-blue-500 italic block sm:inline">Destacadas</span>
                                 </h2>

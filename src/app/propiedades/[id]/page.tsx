@@ -17,7 +17,7 @@ import {
 import { IconWhatsApp } from '@/components/ui/SocialIcons'
 import { toast } from 'sonner'
 import Link from 'next/link'
-import { trackPropertyView, trackPropertyInteraction } from '@/lib/analytics'
+import { trackPropertyView, trackPropertyInteraction, recordUserAffinity } from '@/lib/analytics'
 import { PropertyDetailSkeleton } from '@/components/admin/AdminSkeletons'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -56,9 +56,17 @@ export default function PropertyDetailPage() {
                 if (error) throw error
                 setProperty(data)
 
-                // Track property view
-                if (data && data.agent_id) {
-                    trackPropertyView(data.id, data.agent_id)
+                // Track property view & user affinity (gated by cookie consent)
+                if (data) {
+                    if (data.agent_id) {
+                        trackPropertyView(data.id, data.agent_id)
+                    }
+                    recordUserAffinity({
+                        propertyType: data.property_type,
+                        listingType: data.listing_type,
+                        location: data.location,
+                        price: data.price,
+                    }, 1)
                 }
             } catch (error: any) {
                 console.error('Error:', error)

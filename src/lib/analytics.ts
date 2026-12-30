@@ -3,6 +3,16 @@
 import { createClient } from '@/lib/supabase-client'
 
 export const COOKIE_CONSENT_KEY = 'gc_cookie_consent'
+export const USER_PREFERENCES_KEY = 'gc_user_preferences'
+
+export interface UserAffinityProfile {
+    propertyTypes: Record<string, number>
+    listingTypes: Record<string, number>
+    cities: Record<string, number>
+    priceSum: number
+    priceCount: number
+    updatedAt: number
+}
 
 export function hasAnalyticsConsent(): boolean {
     if (typeof window === 'undefined') return false
@@ -11,6 +21,89 @@ export function hasAnalyticsConsent(): boolean {
     } catch {
         return false
     }
+}
+
+function extractCityKey(location?: string | null): string {
+    if (!location) return ''
+    return location.split(',')[0]?.trim().toLocaleLowerCase('es-MX') || ''
+}
+
+/**
+ * Guarda afinidad de navegación en localStorage (solo con consentimiento de cookies).
+ */
+export function recordUserAffinity(
+    signal: {
+        propertyType?: string | null
+        listingType?: string | null
+        location?: string | null
+        price?: number | null
+    },
+    weight: number = 1
+) {
+    if (!hasAnalyticsConsent()) return
+    try {
+        const raw = localStorage.getItem(USER_PREFERENCES_KEY)
+        const current: UserAffinityProfile = raw
+            ? JSON.parse(raw)
+            : { propertyTypes: {}, listingTypes: {}, cities: {}, priceSum: 0, priceCount: 0, updatedAt: Date.now() }
+
+        if (signal.propertyType) {
+            const key = signal.propertyType.trim()
+            current.propertyTypes[key] = (current.propertyTypes[key] || 0) + weight
+        }
+        if (signal.listingType) {
+            const key = signal.listingType.trim()
+            current.listingTypes[key] = (current.listingTypes[key] || 0) + weight
+        }
+        const city = extractCityKey(signal.location)
+        if (city) {
+            current.cities[city] = (current.cities[city] || 0) + weight
+        }
+        if (typeof signal.price === 'number' && signal.price > 0) {
+            current.priceSum += signal.price * weight
+            current.priceCount += weight
+        }
+        current.updatedAt = Date.now()
+        localStorage.setItem(USER_PREFERENCES_KEY, JSON.stringify(current))
+    } catch {
+        // Ignorar errores de cuota o almacenamiento privado
+    }
+}
+
+export function getUserAffinity(): UserAffinityProfile | null {
+    if (!hasAnalyticsConsent()) return null
+    try {
+        const raw = localStorage.getItem(USER_PREFERENCES_KEY)
+        if (!raw) return null
+        const parsed = JSON.parse(raw) as UserAffinityProfile
+        const hasSignals =
+            Object.keys(parsed.propertyTypes || {}).length > 0 ||
+            Object.keys(parsed.cities || {}).length > 0 ||
+            Object.keys(parsed.listingTypes || {}).length > 0
+        return hasSignals ? parsed : null
+    } catch {
+        return null
+    }
+}
+
+export function scorePropertyByAffinity(property: any, affinity: UserAffinityProfile): number {
+    let score = 0
+    if (property.property_type && affinity.propertyTypes[property.property_type]) {
+        score += affinity.propertyTypes[property.property_type] * 3
+    }
+    if (property.listing_type && affinity.listingTypes[property.listing_type]) {
+        score += affinity.listingTypes[property.listing_type] * 2
+    }
+    const city = extractCityKey(property.location)
+    if (city && affinity.cities[city]) {
+        score += affinity.cities[city] * 4
+    }
+    if (affinity.priceCount > 0 && typeof property.price === 'number' && property.price > 0) {
+        const avgPrice = affinity.priceSum / affinity.priceCount
+        const diffRatio = Math.abs(property.price - avgPrice) / avgPrice
+        if (diffRatio <= 0.35) score += 2
+    }
+    return score
 }
 
 /**
