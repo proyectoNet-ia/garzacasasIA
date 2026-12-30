@@ -29,7 +29,7 @@ export default async function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900 selection:bg-blue-600/30 selection:text-blue-900 font-sans">
+    <div className="min-h-screen bg-white text-zinc-700 selection:bg-blue-600/30 selection:text-blue-900 font-sans">
       <Navbar contactConfig={contactConfig} />
 
       <main>

@@ -14,8 +14,8 @@ export function BentoFeatures() {
                     <Badge variant="outline" className="border-blue-500/20 bg-blue-50 text-blue-600 rounded-full px-4 py-1 uppercase tracking-widest text-[10px] font-bold">
                         Plataforma Segura
                     </Badge>
-                    <h2 className="text-3xl font-black tracking-tighter text-zinc-900 sm:text-5xl font-heading">
-                        Tecnología que te protege en cada paso
+                    <h2 className="text-3xl font-black tracking-tighter text-zinc-700 sm:text-5xl font-heading leading-[0.95]">
+                        Tecnología que te protege <span className="text-blue-500 italic">en cada paso</span>
                     </h2>
                     <p className="max-w-[700px] text-zinc-500 md:text-xl font-medium">
                         Tu información está resguardada y tu experiencia de búsqueda es simple, rápida y 100% confiable.
@@ -33,7 +33,7 @@ export function BentoFeatures() {
                                 <Lock className="h-8 w-8 text-white" />
                             </div>
                             <div className="space-y-4">
-                                <h3 className="text-3xl font-black text-zinc-900">Tus Datos Bien Resguardados</h3>
+                                <h3 className="text-3xl font-black text-zinc-700">Tus Datos Bien Resguardados</h3>
                                 <p className="text-zinc-500 text-lg leading-relaxed max-w-sm">
                                     Seguridad y privacidad garantizada. Tu información personal y de contacto está protegida bajo estrictos estándares de cifrado y nunca es compartida sin tu autorización.
                                 </p>
@@ -53,7 +53,7 @@ export function BentoFeatures() {
                             <div className="h-12 w-12 rounded-2xl bg-blue-50 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <Zap className="h-6 w-6 text-blue-600" />
                             </div>
-                            <h4 className="text-lg font-bold text-zinc-900 uppercase tracking-tight">Alta Velocidad</h4>
+                            <h4 className="text-lg font-bold text-zinc-700 uppercase tracking-tight">Alta Velocidad</h4>
                             <p className="text-xs text-zinc-500 font-medium">Carga inmediata y navegación fluida desde cualquier celular o computadora.</p>
                         </div>
                     </ScrollReveal>
@@ -67,7 +67,7 @@ export function BentoFeatures() {
                             <div className="h-12 w-12 rounded-2xl bg-green-50 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <ShieldCheck className="h-6 w-6 text-green-600" />
                             </div>
-                            <h4 className="text-lg font-bold text-zinc-900 uppercase tracking-tight">Trato Seguro</h4>
+                            <h4 className="text-lg font-bold text-zinc-700 uppercase tracking-tight">Trato Seguro</h4>
                             <p className="text-xs text-zinc-500 font-medium">Perfiles de agentes verificados con contacto directo y transparente.</p>
                         </div>
                     </ScrollReveal>

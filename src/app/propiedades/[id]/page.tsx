@@ -24,12 +24,14 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { PlusvaliaBadge } from '@/components/inegi/PlusvaliaBadge'
 import { ServiciosCercanos } from '@/components/inegi/ServiciosCercanos'
 import { useSearch } from '@/providers/SearchProvider'
+import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
 
 export default function PropertyDetailPage() {
     const { id } = useParams()
     const router = useRouter()
     const { setFilters } = useSearch()
     const [property, setProperty] = useState<any>(null)
+    const [leadTarget, setLeadTarget] = useState<WhatsAppLeadTarget | null>(null)
     const [loading, setLoading] = useState(true)
     const [contactConfig, setContactConfig] = useState<any>(null)
     const supabase = createClient()
@@ -172,6 +174,15 @@ export default function PropertyDetailPage() {
     const features = property.features as any || {}
     const agent = property.agent as any || {}
     const waNumber = (agent?.whatsapp || agent?.phone || '').replace(/\D/g, '')
+    const priceLabel = property.price
+        ? `$${Number(property.price).toLocaleString()} ${property.listing_type === 'Renta' ? 'MXN/mes' : 'MXN'}`
+        : 'Precio a consultar'
+    const propertyUrl = typeof window !== 'undefined'
+        ? `${window.location.origin}/propiedades/${property.id}`
+        : `https://garzacasas.com/propiedades/${property.id}`
+    const waMessage = encodeURIComponent(
+        `Hola, me interesa esta propiedad en Garza Casas:\n\n🏠 *${property.title}*\n📍 ${property.location}\n💰 ${priceLabel}\n🔗 ${propertyUrl}`
+    )
 
     const handleSimilarSearch = () => {
         const city = property.location?.split(',')[0]?.trim() || ''
@@ -450,18 +461,21 @@ export default function PropertyDetailPage() {
                                     <div className="space-y-3 pt-4">
                                         {waNumber && (
                                             <Button
-                                                asChild
+                                                type="button"
+                                                onClick={() => setLeadTarget({
+                                                    propertyId: property.id,
+                                                    agentId: property.agent_id,
+                                                    propertyTitle: property.title,
+                                                    propertyLocation: property.location,
+                                                    priceLabel,
+                                                    propertyUrl,
+                                                    waNumber,
+                                                    source: 'detail'
+                                                })}
                                                 className="w-full h-14 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-bold shadow-lg shadow-green-600/20"
                                             >
-                                                <a
-                                                    href={`https://wa.me/${waNumber}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    onClick={() => trackPropertyInteraction(property.id, property.agent_id, 'whatsapp_click')}
-                                                >
-                                                    <IconWhatsApp className="mr-2 h-7 w-7" />
-                                                    WhatsApp
-                                                </a>
+                                                <IconWhatsApp className="mr-2 h-7 w-7" />
+                                                WhatsApp
                                             </Button>
                                         )}
                                         {agent?.phone && (
@@ -536,18 +550,21 @@ export default function PropertyDetailPage() {
                         )}
                         {waNumber && (
                             <Button
-                                asChild
+                                type="button"
+                                onClick={() => setLeadTarget({
+                                    propertyId: property.id,
+                                    agentId: property.agent_id,
+                                    propertyTitle: property.title,
+                                    propertyLocation: property.location,
+                                    priceLabel,
+                                    propertyUrl,
+                                    waNumber,
+                                    source: 'mobile_bar'
+                                })}
                                 className="h-12 px-6 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold shadow-lg shadow-green-600/20"
                             >
-                                <a
-                                    href={`https://wa.me/${waNumber}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => trackPropertyInteraction(property.id, property.agent_id, 'whatsapp_click')}
-                                >
-                                    <IconWhatsApp className="mr-2 h-7 w-7" />
-                                    Contactar
-                                </a>
+                                <IconWhatsApp className="mr-2 h-7 w-7" />
+                                Contactar
                             </Button>
                         )}
                     </div>
@@ -625,6 +642,8 @@ export default function PropertyDetailPage() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            <WhatsAppLeadModal target={leadTarget} onClose={() => setLeadTarget(null)} />
 
             <div className="pb-24 lg:pb-0">
                 <Footer contactConfig={contactConfig} />

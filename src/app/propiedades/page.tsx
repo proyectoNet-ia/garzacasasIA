@@ -30,7 +30,7 @@ export default async function PropertiesPage() {
             <SecondaryNavbar contactConfig={contactConfig} />
             <main className="pt-32">
                 <div className="bg-zinc-100 py-12 px-4 text-center border-b border-zinc-200">
-                    <h1 className="text-3xl md:text-5xl font-black text-zinc-900 mb-2 tracking-tight">Nuestras Propiedades</h1>
+                    <h1 className="text-3xl md:text-5xl font-black text-zinc-700 mb-2 tracking-tight">Nuestras Propiedades</h1>
                     <p className="text-zinc-500 max-w-2xl mx-auto font-medium">Encuentra el hogar de tus sueños con nuestros filtros inteligentes.</p>
                 </div>
 

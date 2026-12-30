@@ -112,8 +112,8 @@ export function ZoneExplorer() {
                         <div className="inline-flex items-center gap-2 rounded-full bg-blue-600/10 px-4 py-1 text-[10px] font-black uppercase tracking-widest text-blue-600 border border-blue-600/10">
                             Plusvalía Oficial SHF / INEGI
                         </div>
-                        <h2 className="text-4xl font-black tracking-tighter text-zinc-900 sm:text-6xl font-heading leading-tight uppercase">
-                            Explora las <span className="text-blue-600 italic">Zonas Top</span>
+                        <h2 className="text-4xl font-black tracking-tighter text-zinc-700 sm:text-6xl font-heading leading-[0.95] uppercase">
+                            Explora las <span className="text-blue-500 italic">Zonas Top</span>
                         </h2>
                         <p className="text-zinc-500 text-lg font-medium leading-relaxed">
                             Analizamos el mercado inmobiliario para mostrarte las áreas con mayor crecimiento y plusvalía en toda la República Mexicana.

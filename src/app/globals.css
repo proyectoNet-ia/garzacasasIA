@@ -35,6 +35,19 @@
 
   --font-montserrat: var(--font-montserrat);
   --font-sans: var(--font-montserrat);
+
+  /* Paleta corporativa GARZA CASAS (#0b3a7b claro / #1883FF oscuro) */
+  --color-blue-50: #eef5ff;
+  --color-blue-100: #C5DBFF;
+  --color-blue-200: #9ecbff;
+  --color-blue-300: #75C3FF;
+  --color-blue-400: #45a2ff;
+  --color-blue-500: #1883FF;
+  --color-blue-600: #0b3a7b;
+  --color-blue-700: #0028B3;
+  --color-blue-800: #001178;
+  --color-blue-900: #000b52;
+  --color-blue-950: #000736;
 }
 
 :root {

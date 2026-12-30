@@ -168,7 +168,7 @@ function ContactForm({ whatsappHref }: { whatsappHref: string | null }) {
             <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-14 sm:h-16 rounded-2xl bg-blue-600 text-white hover:bg-blue-500 transition-all font-black uppercase tracking-widest text-xs sm:text-sm shadow-xl shadow-blue-600/20 gap-3 group"
+                className="w-full h-14 sm:h-16 rounded-2xl bg-blue-500 text-white hover:bg-blue-400 transition-all font-black uppercase tracking-widest text-xs sm:text-sm shadow-xl shadow-blue-500/25 gap-3 group"
             >
                 {loading ? 'Enviando...' : 'Enviar Mensaje'}
                 {!loading && <Send className="h-5 w-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />}

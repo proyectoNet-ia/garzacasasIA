@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MapPin, BedDouble, Bath, Square, ArrowRight, Zap, Crown, User, Eye, SearchX, Loader2, LayoutGrid, List, Share2, ChevronLeft, ChevronRight } from "lucide-react"
+import { MapPin, BedDouble, Bath, Square, ArrowRight, Zap, Crown, User, SearchX, Loader2, LayoutGrid, List, Share2, ChevronLeft, ChevronRight } from "lucide-react"
+import { IconWhatsApp } from "@/components/ui/SocialIcons"
+import { WhatsAppLeadModal, type WhatsAppLeadTarget } from "./WhatsAppLeadModal"
 import Link from "next/link"
 import { PropertyCardInteractions } from "./PropertyCardInteractions"
 import { useSearch } from "@/providers/SearchProvider"
@@ -34,6 +36,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
 
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+    const [leadTarget, setLeadTarget] = useState<WhatsAppLeadTarget | null>(null)
 
     // Use state initializer to create stable client instance once
     const [supabase] = useState(() => createClient())
@@ -236,6 +239,21 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                 const features = property.features as any || {}
                                 const agent = property.agent as any || {}
                                 const isLast = index === displayProperties.length - 1
+                                const isLand = (property.property_type || '').toLowerCase().includes('terreno')
+                                const beds = Number(features.beds || 0)
+                                const baths = Number(features.baths || 0)
+                                const sqft = Number(features.sqft || 0)
+                                const pricePerSqm = property.price && sqft > 0 ? Math.round(Number(property.price) / sqft) : null
+                                const waNumber = (agent?.whatsapp || agent?.phone || '').replace(/\D/g, '')
+                                const priceLabel = property.price
+                                    ? `$${Number(property.price).toLocaleString()} ${property.listing_type === 'Renta' ? 'MXN/mes' : 'MXN'}`
+                                    : 'Precio a consultar'
+                                const propertyUrl = typeof window !== 'undefined'
+                                    ? `${window.location.origin}/propiedades/${property.id}`
+                                    : `https://garzacasas.com/propiedades/${property.id}`
+                                const waMessage = encodeURIComponent(
+                                    `Hola, me interesa esta propiedad en Garza Casas:\n\n🏠 *${property.title}*\n📍 ${property.location}\n💰 ${priceLabel}\n🔗 ${propertyUrl}`
+                                )
 
                                 return (
                                     <ScrollReveal
@@ -250,10 +268,13 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                                 viewMode === 'grid' ? "flex-col" : "flex-col md:flex-row h-auto md:h-[240px]"
                                             )}
                                         >
-                                            <div className={cn(
-                                                "relative overflow-hidden shrink-0",
-                                                viewMode === 'grid' ? "w-full aspect-[4/3]" : "w-full md:w-[320px] h-[200px] md:h-full"
-                                            )}>
+                                            <Link
+                                                href={`/propiedades/${property.id}`}
+                                                className={cn(
+                                                    "relative overflow-hidden shrink-0 block",
+                                                    viewMode === 'grid' ? "w-full aspect-[4/3]" : "w-full md:w-[320px] h-[200px] md:h-full"
+                                                )}
+                                            >
                                                 <img
                                                     src={property.main_image_url || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=800"}
                                                     alt={property.title}
@@ -262,84 +283,93 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-50" />
 
                                                 <div className="absolute top-4 left-4 right-4 flex justify-between items-start z-10">
-                                                    <Badge className="w-fit bg-white/95 backdrop-blur-md text-zinc-900 border-none rounded-full px-3 py-1 font-bold text-[9px] uppercase tracking-widest shadow-md">
-                                                        {property.property_type}
-                                                    </Badge>
-                                                    <PropertyCardInteractions property={property} variant="like" />
-                                                </div>
-
-                                                {viewMode === 'list' && (
-                                                    <div className="absolute bottom-4 left-4 z-10">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <Badge className="w-fit bg-white/95 backdrop-blur-md text-zinc-700 border-none rounded-full px-3 py-1 font-bold text-[9px] uppercase tracking-widest shadow-md">
+                                                            {property.property_type}
+                                                        </Badge>
                                                         <Badge className={cn(
-                                                            "border-none rounded-full px-3 py-1 font-black text-[9px] tracking-widest shadow-lg",
-                                                            property.listing_type === 'Venta' ? "bg-blue-600 text-white" : "bg-zinc-900 text-white"
+                                                            "border-none rounded-full px-3 py-1 font-black text-[9px] tracking-widest shadow-md",
+                                                            property.listing_type === 'Renta' ? "bg-zinc-700 text-white" : "bg-blue-600 text-white"
                                                         )}>
                                                             {property.listing_type === 'Renta' ? 'RENTA' : 'VENTA'}
                                                         </Badge>
                                                     </div>
-                                                )}
-                                            </div>
+                                                    <PropertyCardInteractions property={property} variant="like" />
+                                                </div>
+                                            </Link>
 
-                                            <div className="flex flex-col flex-1 p-5 md:p-6 justify-between">
+                                            <div className="flex flex-col flex-1 p-5 md:p-6 justify-between min-w-0">
                                                 <div className="space-y-3">
                                                     <div className="space-y-1.5">
-                                                        <div className="flex items-center gap-2 text-blue-600 text-[9px] font-black uppercase tracking-[0.2em]">
-                                                            <MapPin className="h-3 w-3" />
-                                                            {property.location}
+                                                        <div className="flex items-center gap-1.5 text-blue-600 text-[10px] font-black uppercase tracking-[0.15em] min-w-0">
+                                                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                                            <span className="truncate">{property.location}</span>
                                                         </div>
 
-                                                        <h3 className={cn(
-                                                            "font-bold text-zinc-800 leading-tight group-hover:text-blue-600 transition-colors duration-300 line-clamp-1",
-                                                            viewMode === 'list' ? "text-xl" : "text-lg"
-                                                        )}>
-                                                            {property.title}
-                                                        </h3>
-
-                                                        <div className="flex items-baseline gap-1 text-zinc-800">
-                                                            <span className="text-[10px] font-medium text-zinc-400">$</span>
-                                                            <span className={cn(
-                                                                "font-extrabold tracking-tight",
+                                                        <Link href={`/propiedades/${property.id}`} className="block">
+                                                            <h3 className={cn(
+                                                                "font-bold text-zinc-700 leading-tight group-hover:text-blue-600 transition-colors duration-300 line-clamp-1",
                                                                 viewMode === 'list' ? "text-xl" : "text-lg"
                                                             )}>
-                                                                {property.price ? property.price.toLocaleString() : 'P.N.A'}
-                                                            </span>
-                                                            <span className="text-[9px] font-bold text-zinc-400 ml-0.5 uppercase tracking-wider">
-                                                                {property.listing_type === 'Renta' ? 'MXN / mes' : 'MXN'}
-                                                            </span>
+                                                                {property.title}
+                                                            </h3>
+                                                        </Link>
+
+                                                        <div className="flex flex-wrap items-baseline justify-between gap-2 pt-0.5">
+                                                            <div className="flex items-baseline gap-1 text-zinc-700">
+                                                                <span className="text-sm font-black text-zinc-500">$</span>
+                                                                <span className="text-xl font-black tracking-tight text-zinc-700">
+                                                                    {property.price ? property.price.toLocaleString() : 'Consultar'}
+                                                                </span>
+                                                                <span className="text-[10px] font-bold text-zinc-400 ml-0.5 uppercase tracking-wider">
+                                                                    {property.listing_type === 'Renta' ? 'MXN / mes' : 'MXN'}
+                                                                </span>
+                                                            </div>
+                                                            {pricePerSqm && property.listing_type !== 'Renta' && (
+                                                                <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
+                                                                    ${pricePerSqm.toLocaleString()} / m²
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        {property.listing_type === 'Renta' && (
-                                                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Precio de Renta</span>
-                                                        )}
                                                     </div>
 
                                                     <div className={cn(
-                                                        "flex items-center gap-5 py-3 border-y border-zinc-100/60",
-                                                        viewMode === 'list' ? "max-w-xs" : ""
+                                                        "flex flex-wrap items-center gap-2 py-3 border-y border-zinc-100/80",
+                                                        viewMode === 'list' ? "max-w-sm" : ""
                                                     )}>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <BedDouble className="h-4 w-4 text-blue-500/50" />
-                                                            <span className="text-xs font-bold text-zinc-600">
-                                                                {features.beds || 3} <span className="text-[9px] font-medium text-zinc-400 uppercase">{Number(features.beds || 3) === 1 ? 'Hab.' : 'Hab.'}</span>
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <Bath className="h-4 w-4 text-blue-500/50" />
-                                                            <span className="text-xs font-bold text-zinc-600">
-                                                                {features.baths || 2} <span className="text-[9px] font-medium text-zinc-400 uppercase">Bañ.</span>
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <Square className="h-4 w-4 text-blue-500/50" />
-                                                            <span className="text-xs font-bold text-zinc-600">
-                                                                {features.sqft || 250} <span className="text-[9px] font-medium text-zinc-400 uppercase">m²</span>
-                                                            </span>
-                                                        </div>
+                                                        {!isLand && beds > 0 && (
+                                                            <div className="inline-flex items-center gap-1.5 bg-zinc-50 border border-zinc-100 rounded-lg px-2.5 py-1">
+                                                                <BedDouble className="h-3.5 w-3.5 text-blue-500" />
+                                                                <span className="text-xs font-bold text-zinc-700">
+                                                                    {beds} <span className="text-[9px] font-medium text-zinc-400 uppercase">Hab.</span>
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {!isLand && baths > 0 && (
+                                                            <div className="inline-flex items-center gap-1.5 bg-zinc-50 border border-zinc-100 rounded-lg px-2.5 py-1">
+                                                                <Bath className="h-3.5 w-3.5 text-blue-500" />
+                                                                <span className="text-xs font-bold text-zinc-700">
+                                                                    {baths} <span className="text-[9px] font-medium text-zinc-400 uppercase">Bañ.</span>
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {sqft > 0 && (
+                                                            <div className="inline-flex items-center gap-1.5 bg-zinc-50 border border-zinc-100 rounded-lg px-2.5 py-1">
+                                                                <Square className="h-3.5 w-3.5 text-blue-500" />
+                                                                <span className="text-xs font-bold text-zinc-700">
+                                                                    {sqft} <span className="text-[9px] font-medium text-zinc-400 uppercase">m²</span>
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {isLand && sqft <= 0 && (
+                                                            <span className="text-[11px] font-medium text-zinc-400">Terreno disponible</span>
+                                                        )}
                                                     </div>
                                                 </div>
 
-                                                <div className="flex items-center justify-between pt-4 mt-2">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="h-8 w-8 rounded-full bg-zinc-100 overflow-hidden ring-1 ring-zinc-200">
+                                                <div className="flex items-center justify-between gap-2 pt-3 mt-1">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <div className="h-8 w-8 rounded-full bg-zinc-100 overflow-hidden ring-1 ring-zinc-200 shrink-0">
                                                             {agent?.avatar_url ? (
                                                                 <img src={agent.avatar_url} alt={agent.full_name} className="h-full w-full object-cover" />
                                                             ) : (
@@ -348,19 +378,40 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                                                 </div>
                                                             )}
                                                         </div>
-                                                        <span className="text-[11px] font-bold text-zinc-700 truncate max-w-[100px]">
-                                                            {agent?.full_name || 'Agente'}
+                                                        <span className="text-[11px] font-bold text-zinc-700 truncate">
+                                                            {agent?.full_name || 'Agente Verificado'}
                                                         </span>
                                                     </div>
 
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex items-center gap-1.5 shrink-0">
                                                         <PropertyCardInteractions property={property} variant="compare" />
+                                                        {waNumber && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setLeadTarget({
+                                                                    propertyId: property.id,
+                                                                    agentId: property.agent_id,
+                                                                    propertyTitle: property.title,
+                                                                    propertyLocation: property.location,
+                                                                    priceLabel,
+                                                                    propertyUrl,
+                                                                    waNumber,
+                                                                    source: 'card'
+                                                                })}
+                                                                className="h-9 w-9 rounded-xl bg-green-600 hover:bg-green-700 text-white flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+                                                                aria-label="Contactar por WhatsApp"
+                                                                title="WhatsApp"
+                                                            >
+                                                                <IconWhatsApp className="h-4 w-4" />
+                                                            </button>
+                                                        )}
                                                         <Link href={`/propiedades/${property.id}`}>
                                                             <Button
-                                                                size="icon"
-                                                                className="h-9 w-9 rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/20 transition-all hover:bg-blue-700 border-none"
+                                                                size="sm"
+                                                                className="h-9 px-3.5 rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/20 transition-all hover:bg-blue-700 border-none font-bold text-[11px] gap-1"
                                                             >
-                                                                <Eye className="h-4 w-4" />
+                                                                Ver
+                                                                <ArrowRight className="h-3.5 w-3.5" />
                                                             </Button>
                                                         </Link>
                                                     </div>
@@ -442,7 +493,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                                     <Link href="/propiedades">
                                         <Button
                                             size="lg"
-                                            className="group h-16 px-10 rounded-2xl bg-zinc-900 overflow-hidden relative transition-all duration-500 hover:scale-105 active:scale-95 shadow-2xl border-none"
+                                            className="group h-16 px-10 rounded-2xl bg-zinc-700 overflow-hidden relative transition-all duration-500 hover:scale-105 active:scale-95 shadow-2xl border-none"
                                         >
                                             <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                                             <div className="relative z-10 flex items-center gap-3">
@@ -471,6 +522,8 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
                     </div>
                 )}
             </div>
+
+            <WhatsAppLeadModal target={leadTarget} onClose={() => setLeadTarget(null)} />
         </section>
     )
 }

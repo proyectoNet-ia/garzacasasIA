@@ -83,8 +83,8 @@ export async function Pricing() {
                     <Badge variant="outline" className="border-blue-500/10 bg-blue-500/5 text-blue-600 rounded-full px-4 py-1 uppercase tracking-widest text-[10px] font-bold">
                         Suscripciones
                     </Badge>
-                    <h2 className="text-3xl font-black tracking-tighter text-zinc-900 sm:text-5xl font-heading">
-                        Escala tu éxito inmobiliario
+                    <h2 className="text-3xl font-black tracking-tighter text-zinc-700 sm:text-5xl font-heading leading-[0.95]">
+                        Escala tu éxito <span className="text-blue-500 italic">inmobiliario</span>
                     </h2>
                     <p className="max-w-[700px] text-zinc-500 md:text-xl font-medium">
                         Elige el plan que mejor se adapte a tus necesidades.
@@ -199,7 +199,7 @@ export async function Pricing() {
                         <Badge variant="outline" className="border-blue-500/20 bg-blue-500/5 text-blue-600 rounded-full px-4 py-1 uppercase tracking-widest text-[10px] font-bold">
                             Nuestras Capacidades
                         </Badge>
-                        <h2 className="text-4xl font-black tracking-tighter text-zinc-900 sm:text-7xl font-heading leading-[0.9]">
+                        <h2 className="text-4xl font-black tracking-tighter text-zinc-700 sm:text-7xl font-heading leading-[0.9]">
                             Ventajas <span className="text-blue-500 italic block">Reales</span>
                         </h2>
                         <p className="text-zinc-500 text-lg md:text-xl font-medium leading-relaxed">

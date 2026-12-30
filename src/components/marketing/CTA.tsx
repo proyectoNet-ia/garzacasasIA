@@ -46,7 +46,7 @@ export function CTA() {
                             <Link href="/registro" className="w-full sm:w-auto">
                                 <Button
                                     size="lg"
-                                    className="h-16 w-full px-10 rounded-2xl bg-blue-600 text-white font-black uppercase tracking-widest text-xs hover:bg-blue-500 hover:-translate-y-1 hover:shadow-2xl hover:shadow-blue-600/40 transition-all group border-none"
+                                    className="h-16 w-full px-10 rounded-2xl bg-blue-500 text-white font-black uppercase tracking-widest text-xs hover:bg-blue-400 hover:-translate-y-1 hover:shadow-2xl hover:shadow-blue-500/40 transition-all group border-none"
                                 >
                                     Empezar ahora
                                     <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />

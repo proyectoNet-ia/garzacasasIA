@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import {
     Eye, MessageSquare, Phone, TrendingUp,
     Users, Building2, Loader2, Crown, Award,
-    ArrowUpRight, ArrowDownRight, BarChart3, Star
+    ArrowUpRight, ArrowDownRight, BarChart3, Star, UserCheck
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -24,6 +24,7 @@ interface AgentPerformance {
     total_whatsapp_clicks: number
     total_phone_clicks: number
     total_favorites: number
+    total_leads: number
     avg_views_per_property: number
     engagement_rate: number
 }
@@ -57,7 +58,16 @@ export default function AdminAnalyticsPage() {
 
             if (!agentsData) return
 
-            // Fetch stats for each agent
+            // Fetch stats & leads for each agent
+            const { data: allLeads } = await supabase
+                .from('leads')
+                .select('agent_id')
+
+            const leadsByAgent = (allLeads || []).reduce((acc: Record<string, number>, row: any) => {
+                if (row.agent_id) acc[row.agent_id] = (acc[row.agent_id] || 0) + 1
+                return acc
+            }, {})
+
             const agentsWithStats = await Promise.all(
                 agentsData.map(async (agent) => {
                     const { data: statsCache } = await supabase
@@ -83,6 +93,7 @@ export default function AdminAnalyticsPage() {
                     return {
                         ...agent,
                         ...stats,
+                        total_leads: leadsByAgent[agent.id] || 0,
                         engagement_rate: engagementRate
                     }
                 })
@@ -105,14 +116,16 @@ export default function AdminAnalyticsPage() {
                 totalViews: acc.totalViews + agent.total_views,
                 totalWhatsAppClicks: acc.totalWhatsAppClicks + agent.total_whatsapp_clicks,
                 totalPhoneClicks: acc.totalPhoneClicks + agent.total_phone_clicks,
-                totalFavorites: acc.totalFavorites + agent.total_favorites
+                totalFavorites: acc.totalFavorites + agent.total_favorites,
+                totalLeads: acc.totalLeads + agent.total_leads
             }), {
                 totalAgents: 0,
                 totalProperties: 0,
                 totalViews: 0,
                 totalWhatsAppClicks: 0,
                 totalPhoneClicks: 0,
-                totalFavorites: 0
+                totalFavorites: 0,
+                totalLeads: 0
             })
 
             setPlatformStats(platformTotals)
@@ -150,6 +163,13 @@ export default function AdminAnalyticsPage() {
             bgColor: 'bg-green-50'
         },
         {
+            title: 'Leads Capturados',
+            value: platformStats?.totalLeads || 0,
+            icon: UserCheck,
+            color: 'text-emerald-600',
+            bgColor: 'bg-emerald-50'
+        },
+        {
             title: 'Contactos Generados',
             value: (platformStats?.totalWhatsAppClicks || 0) + (platformStats?.totalPhoneClicks || 0),
             icon: MessageSquare,
@@ -177,7 +197,7 @@ export default function AdminAnalyticsPage() {
             </div>
 
             {/* Platform Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
                 {platformCards.map((stat, i) => (
                     <Card key={i} className="border-zinc-200 shadow-sm hover:shadow-md transition-shadow">
                         <CardContent className="p-6">
@@ -282,7 +302,14 @@ export default function AdminAnalyticsPage() {
                                     </div>
 
                                     {/* Stats Grid */}
-                                    <div className="hidden lg:grid grid-cols-4 gap-6 shrink-0">
+                                    <div className="hidden lg:grid grid-cols-5 gap-6 shrink-0">
+                                        <div className="text-center">
+                                            <div className="flex items-center justify-center gap-1 text-emerald-600 font-bold">
+                                                <UserCheck className="h-4 w-4" />
+                                                {agent.total_leads}
+                                            </div>
+                                            <p className="text-[10px] text-zinc-500 uppercase tracking-wider mt-1">Leads</p>
+                                        </div>
                                         <div className="text-center">
                                             <div className="flex items-center justify-center gap-1 text-blue-600 font-bold">
                                                 <Building2 className="h-4 w-4" />

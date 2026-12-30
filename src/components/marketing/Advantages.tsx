@@ -48,8 +48,8 @@ export function Advantages() {
                             <Badge variant="outline" className="border-blue-600/10 bg-blue-600/5 text-blue-600 rounded-full px-4 py-1 uppercase tracking-widest text-[10px] font-bold">
                                 Herramientas Elite
                             </Badge>
-                            <h2 className="text-4xl font-black tracking-tighter text-zinc-900 sm:text-6xl font-heading leading-[0.9]">
-                                La plataforma que <span className="text-blue-600 italic">trabaja</span> para ti.
+                            <h2 className="text-4xl font-black tracking-tighter text-zinc-700 sm:text-6xl font-heading leading-[0.9]">
+                                La plataforma que <span className="text-blue-500 italic">trabaja</span> para ti.
                             </h2>
                             <p className="text-zinc-500 text-lg md:text-xl font-medium leading-relaxed">
                                 Tecnología inmobiliaria con datos oficiales del INEGI y contacto directo. Diseñada para potenciar al agente en todo México.
@@ -85,7 +85,7 @@ export function Advantages() {
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-white via-white/10 to-transparent pointer-events-none" />
                             <div className="relative z-10 p-6 sm:p-8 lg:p-10 bg-white/85 backdrop-blur-3xl rounded-[1.75rem] sm:rounded-[2.5rem] border border-black/5 space-y-3 sm:space-y-4 shadow-2xl">
-                                <div className="text-2xl font-black text-zinc-900">Cobertura Nacional</div>
+                                <div className="text-2xl font-black text-zinc-700">Cobertura Nacional</div>
                                 <div className="space-y-3">
                                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-zinc-400">
                                         <span>Comisión del Agente</span>

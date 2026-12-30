@@ -59,8 +59,8 @@ export function Hero({ config }: HeroProps) {
             <div className="relative z-10 container mx-auto px-4 text-center md:px-6">
                 <div className="mx-auto max-w-5xl space-y-10">
                     <ScrollReveal className="space-y-4">
-                        <div className="inline-block rounded-lg bg-zinc-900/50 px-3 py-1 text-sm text-blue-400 border border-blue-500/20 backdrop-blur-md">
-                            <Badge variant="secondary" className="bg-blue-500/10 text-blue-400 border-blue-500/20 mr-2">Novedad</Badge>
+                        <div className="inline-block rounded-lg bg-zinc-900/70 px-3 py-1 text-sm text-blue-300 border border-blue-400/30 backdrop-blur-md">
+                            <Badge variant="secondary" className="bg-blue-500/25 text-blue-300 border-blue-400/30 mr-2">Novedad</Badge>
                             Análisis predictivo de precios disponible
                         </div>
                         <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
@@ -78,7 +78,7 @@ export function Hero({ config }: HeroProps) {
                                 <button
                                     onClick={() => updateFilter('listing_type', 'Venta')}
                                     className={`px-8 py-2.5 rounded-xl text-sm font-black transition-all duration-500 uppercase tracking-widest ${filters.listing_type === 'Venta'
-                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 scale-105'
+                                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/40 ring-1 ring-blue-300/30 scale-105'
                                         : 'text-zinc-400 hover:text-white'
                                         }`}
                                 >
@@ -87,7 +87,7 @@ export function Hero({ config }: HeroProps) {
                                 <button
                                     onClick={() => updateFilter('listing_type', 'Renta')}
                                     className={`px-8 py-2.5 rounded-xl text-sm font-black transition-all duration-500 uppercase tracking-widest ${filters.listing_type === 'Renta'
-                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 scale-105'
+                                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/40 ring-1 ring-blue-300/30 scale-105'
                                         : 'text-zinc-400 hover:text-white'
                                         }`}
                                 >
@@ -102,7 +102,7 @@ export function Hero({ config }: HeroProps) {
                             <div className="relative flex flex-col p-4 gap-4 md:p-2 md:flex-row md:items-center md:gap-2 rounded-[2.5rem] bg-zinc-900/60 backdrop-blur-3xl border border-white/10 shadow-2xl transition-all duration-500 md:hover:border-white/20">
                                 {/* Location Input */}
                                 <div className="relative w-full flex-[1.5]">
-                                    <MapPin className="absolute left-6 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-400" />
+                                    <MapPin className="absolute left-6 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-300" />
                                     <input
                                         type="text"
                                         placeholder="¿En qué zona buscas?"
@@ -124,7 +124,7 @@ export function Hero({ config }: HeroProps) {
                                         >
                                             <SelectTrigger className="h-14 md:h-16 border-none bg-zinc-800/50 md:bg-transparent text-white focus:ring-0 shadow-none hover:bg-white/5 rounded-[2rem] md:rounded-2xl px-6 data-[state=open]:bg-zinc-800/80 md:data-[state=open]:bg-transparent">
                                                 <div className="flex items-center gap-3">
-                                                    <HomeIcon className="h-5 w-5 text-blue-400" />
+                                                    <HomeIcon className="h-5 w-5 text-blue-300" />
                                                     <span className="font-bold text-sm tracking-tight"><SelectValue placeholder="Tipo" /></span>
                                                 </div>
                                             </SelectTrigger>
@@ -148,7 +148,7 @@ export function Hero({ config }: HeroProps) {
                                         >
                                             <SelectTrigger className="h-14 md:h-16 border-none bg-zinc-800/50 md:bg-transparent text-white focus:ring-0 shadow-none hover:bg-white/5 rounded-[2rem] md:rounded-2xl px-6 data-[state=open]:bg-zinc-800/80 md:data-[state=open]:bg-transparent">
                                                 <div className="flex items-center gap-3">
-                                                    <DollarSign className="h-5 w-5 text-blue-400" />
+                                                    <DollarSign className="h-5 w-5 text-blue-300" />
                                                     <span className="font-bold text-sm tracking-tight"><SelectValue placeholder="Precio" /></span>
                                                 </div>
                                             </SelectTrigger>
@@ -164,7 +164,7 @@ export function Hero({ config }: HeroProps) {
 
                                 {/* Search Button */}
                                 <Button
-                                    className="mt-2 md:mt-0 h-14 w-full md:w-14 shrink-0 rounded-[2rem] md:rounded-full bg-blue-600 p-0 text-white transition-all duration-300 hover:bg-blue-500 hover:scale-[1.02] md:hover:scale-[1.1] active:scale-95 shadow-xl shadow-blue-600/30 md:mr-2 flex items-center justify-center gap-2"
+                                    className="mt-2 md:mt-0 h-14 w-full md:w-14 shrink-0 rounded-[2rem] md:rounded-full bg-blue-500 p-0 text-white transition-all duration-300 hover:bg-blue-400 hover:scale-[1.02] md:hover:scale-[1.1] active:scale-95 shadow-xl shadow-blue-500/40 ring-1 ring-blue-300/30 md:mr-2 flex items-center justify-center gap-2"
                                     onClick={handleSearch}
                                 >
                                     <Search className="h-5 w-5 md:h-6 md:w-6" />

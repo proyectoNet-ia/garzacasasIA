@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import {
     Eye, MessageSquare, Phone, Heart, TrendingUp,
     BarChart3, Loader2, ArrowUpRight, ArrowDownRight,
-    Users, Building2
+    Users, Building2, UserCheck
 } from 'lucide-react'
 import { getAgentStats, refreshAgentStats, getTopProperties } from '@/lib/analytics'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ export default function StatsPage() {
     const [loading, setLoading] = useState(true)
     const [stats, setStats] = useState<any>(null)
     const [topProperties, setTopProperties] = useState<any[]>([])
+    const [leads, setLeads] = useState<any[]>([])
     const [refreshing, setRefreshing] = useState(false)
     const supabase = createClient()
 
@@ -38,6 +39,16 @@ export default function StatsPage() {
             // Fetch top performing properties
             const topProps = await getTopProperties(user.id, 5)
             setTopProperties(topProps)
+
+            // Fetch recent leads for this agent
+            const { data: leadsData } = await supabase
+                .from('leads')
+                .select('id, client_name, client_phone, message, created_at, property:properties(id, title)')
+                .eq('agent_id', user.id)
+                .order('created_at', { ascending: false })
+                .limit(20)
+
+            setLeads(leadsData || [])
         } catch (error) {
             console.error('Error fetching stats:', error)
         } finally {
@@ -69,6 +80,15 @@ export default function StatsPage() {
     }
 
     const statCards = [
+        {
+            title: 'Leads Capturados',
+            value: leads.length,
+            icon: UserCheck,
+            color: 'text-emerald-600',
+            bgColor: 'bg-emerald-50',
+            trend: 'WhatsApp',
+            trendUp: true
+        },
         {
             title: 'Total de Vistas',
             value: stats?.total_views || 0,
@@ -136,7 +156,7 @@ export default function StatsPage() {
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-6">
                 {statCards.map((stat, i) => (
                     <Card key={i} className="border-zinc-200 shadow-sm overflow-hidden">
                         <CardContent className="p-4 lg:p-6">
@@ -251,6 +271,68 @@ export default function StatsPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Recent Leads */}
+            <Card className="border-zinc-200 shadow-sm rounded-2xl overflow-hidden">
+                <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 p-4 lg:p-6">
+                    <CardTitle className="text-lg lg:text-xl font-black flex items-center gap-2">
+                        <UserCheck className="h-5 w-5 text-emerald-600" />
+                        Leads Capturados (WhatsApp)
+                    </CardTitle>
+                    <CardDescription className="text-xs lg:text-sm">
+                        Prospectos que dejaron sus datos antes de contactarte
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="p-2 lg:p-6">
+                    {leads.length > 0 ? (
+                        <div className="space-y-2">
+                            {leads.map((lead) => (
+                                <div
+                                    key={lead.id}
+                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 lg:p-4 rounded-xl border border-zinc-100 hover:bg-zinc-50 transition-all"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="font-bold text-sm text-zinc-900 truncate">{lead.client_name}</p>
+                                        <p className="text-xs text-zinc-500 truncate">
+                                            {lead.property?.title || 'Propiedad'} ·{' '}
+                                            <span className="font-semibold text-emerald-700">{lead.client_phone}</span>
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-3 shrink-0">
+                                        <span className="text-[11px] text-zinc-400 font-medium">
+                                            {new Date(lead.created_at).toLocaleString('es-MX', {
+                                                day: 'numeric',
+                                                month: 'short',
+                                                hour: '2-digit',
+                                                minute: '2-digit'
+                                            })}
+                                        </span>
+                                        {lead.client_phone && (() => {
+                                            const rawDigits = lead.client_phone.replace(/\D/g, '')
+                                            const waTarget = rawDigits.length === 10 ? `52${rawDigits}` : rawDigits
+                                            return (
+                                                <a
+                                                    href={`https://wa.me/${waTarget}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-xs font-bold text-emerald-600 hover:underline"
+                                                >
+                                                    Responder
+                                                </a>
+                                            )
+                                        })()}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-12 text-zinc-400">
+                            <UserCheck className="h-10 w-10 mx-auto mb-3 opacity-20" />
+                            <p className="font-bold text-xs uppercase tracking-widest">Aún no hay leads capturados</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
 
             {/* Top Properties */}
             <Card className="border-zinc-200 shadow-sm rounded-2xl overflow-hidden">
