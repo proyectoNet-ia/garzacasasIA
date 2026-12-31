@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import {
     MapPin, BedDouble, Bath, Square, Phone, MessageSquare,
     User, Building2, Star, Calendar, ArrowLeft,
-    Eye, Heart, Loader2, ArrowUpRight, ShieldCheck,
+    Eye, Heart, Loader2, ArrowUpRight, ShieldCheck, BadgeCheck,
     TrendingUp, Home, Mail
 } from 'lucide-react'
 import { IconWhatsApp } from '@/components/ui/SocialIcons'
@@ -119,16 +119,26 @@ export default function AgentProfilePage() {
                                 transition={{ duration: 0.5 }}
                                 className="relative shrink-0"
                             >
-                                <div className="h-36 w-36 md:h-44 md:w-44 rounded-[2.5rem] overflow-hidden ring-4 ring-white/10 shadow-2xl">
-                                    <img
-                                        src={avatarUrl}
-                                        alt={agent.full_name || 'Agente'}
-                                        className="h-full w-full object-cover"
-                                    />
+                                <div className={cn(
+                                    "rounded-[2.65rem]",
+                                    isVerified
+                                        ? "p-[3px] bg-gradient-to-tr from-[#0b3a7b] via-[#1883FF] to-cyan-400 shadow-[0_0_28px_rgba(24,131,255,0.45)]"
+                                        : "p-0"
+                                )}>
+                                    <div className="h-36 w-36 md:h-44 md:w-44 rounded-[2.5rem] overflow-hidden bg-white ring-4 ring-white/15 shadow-2xl">
+                                        <img
+                                            src={avatarUrl}
+                                            alt={agent.full_name || 'Agente'}
+                                            className="h-full w-full object-cover"
+                                        />
+                                    </div>
                                 </div>
                                 {/* Verified badge (solo planes de paga activos) */}
                                 {isVerified && (
-                                    <div className="absolute -bottom-3 -right-3 h-10 w-10 bg-blue-600 rounded-full flex items-center justify-center shadow-lg border-4 border-zinc-900">
+                                    <div
+                                        title="Agente Verificado"
+                                        className="absolute -bottom-2.5 -right-2.5 h-11 w-11 bg-[#1883FF] rounded-full flex items-center justify-center shadow-lg shadow-[#1883FF]/40 border-4 border-zinc-900"
+                                    >
                                         <ShieldCheck className="h-5 w-5 text-white" />
                                     </div>
                                 )}
@@ -142,12 +152,18 @@ export default function AgentProfilePage() {
                                 className="flex-1 min-w-0 text-center md:text-left"
                             >
                                 {isVerified && (
-                                    <Badge className="bg-blue-600/20 text-blue-400 border-none mb-3 rounded-full font-bold uppercase tracking-widest text-[10px]">
-                                        Agente Verificado
-                                    </Badge>
+                                    <div className="inline-flex items-center gap-2 rounded-full border border-[#1883FF]/40 bg-[#1883FF]/15 px-3.5 py-1.5 mb-3 shadow-sm">
+                                        <ShieldCheck className="h-3.5 w-3.5 text-[#75C3FF] shrink-0" />
+                                        <span className="font-bold uppercase tracking-wider text-[10px] text-white">
+                                            Agente Verificado · Identidad y contacto validados
+                                        </span>
+                                    </div>
                                 )}
-                                <h1 className="text-3xl md:text-4xl font-black text-white leading-tight">
-                                    {agent.full_name || 'Consultor Inmobiliario'}
+                                <h1 className="text-3xl md:text-4xl font-black text-white leading-tight inline-flex items-center justify-center md:justify-start gap-2.5 flex-wrap">
+                                    <span>{agent.full_name || 'Consultor Inmobiliario'}</span>
+                                    {isVerified && (
+                                        <BadgeCheck className="h-7 w-7 text-[#1883FF] fill-[#1883FF]/20 shrink-0" />
+                                    )}
                                 </h1>
                                 <p className="text-zinc-400 font-medium mt-1 text-lg">
                                     {agent.company_name || 'Consultor Independiente'}
@@ -218,6 +234,12 @@ export default function AgentProfilePage() {
                                         </Button>
                                     )}
                                 </div>
+                                {isVerified && (
+                                    <p className="mt-3 text-xs text-zinc-400 inline-flex items-center justify-center md:justify-start gap-1.5">
+                                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                                        Asesor verificado por Garza Casas · Contacto directo y seguro
+                                    </p>
+                                )}
                             </motion.div>
                         </div>
                     </div>
@@ -227,23 +249,37 @@ export default function AgentProfilePage() {
                 <div className="container mx-auto px-4 md:px-6 -mt-6 relative z-10">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         {[
-                            { label: 'Propiedades publicadas', value: properties.length.toString(), icon: Building2, color: 'text-blue-600', bg: 'bg-blue-50' },
-                            { label: 'Años en plataforma', value: yearsExperience.toString(), icon: Calendar, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                            { label: 'Calificación', value: `${ratingData.formatted} ★`, icon: Star, color: 'text-amber-600', bg: 'bg-amber-50' },
-                            { label: 'Nivel de cuenta', value: isVerified ? 'Verificado' : 'Básico', icon: ShieldCheck, color: isVerified ? 'text-green-600' : 'text-zinc-500', bg: isVerified ? 'bg-green-50' : 'bg-zinc-100' },
+                            { label: 'Propiedades publicadas', value: properties.length.toString(), icon: Building2, color: 'text-blue-600', bg: 'bg-blue-50', highlight: false },
+                            { label: 'Años en plataforma', value: yearsExperience.toString(), icon: Calendar, color: 'text-indigo-600', bg: 'bg-indigo-50', highlight: false },
+                            { label: 'Calificación', value: `${ratingData.formatted} ★`, icon: Star, color: 'text-amber-600', bg: 'bg-amber-50', highlight: false },
+                            { label: 'Nivel de cuenta', value: isVerified ? 'Verificado' : 'Básico', sub: isVerified ? 'Cuenta auditada' : undefined, icon: ShieldCheck, color: isVerified ? 'text-[#1883FF]' : 'text-zinc-500', bg: isVerified ? 'bg-[#1883FF]/10' : 'bg-zinc-100', highlight: isVerified },
                         ].map((stat, i) => (
                             <motion.div
                                 key={i}
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.4, delay: i * 0.08 }}
-                                className="bg-white rounded-2xl border border-zinc-200 p-5 shadow-sm"
+                                className={cn(
+                                    "rounded-2xl border p-5 shadow-sm",
+                                    stat.highlight
+                                        ? "border-[#1883FF]/30 bg-gradient-to-br from-blue-50/90 to-white"
+                                        : "border-zinc-200 bg-white"
+                                )}
                             >
-                                <div className={`h-10 w-10 rounded-xl ${stat.bg} flex items-center justify-center mb-3`}>
-                                    <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className={`h-10 w-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
+                                        <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                                    </div>
+                                    {stat.highlight && (
+                                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                                            Protegido
+                                        </span>
+                                    )}
                                 </div>
                                 <div className="text-2xl font-black text-zinc-900">{stat.value}</div>
-                                <div className="text-[10px] uppercase tracking-widest font-bold text-zinc-400 mt-0.5">{stat.label}</div>
+                                <div className="text-[10px] uppercase tracking-widest font-bold text-zinc-400 mt-0.5">
+                                    {stat.sub || stat.label}
+                                </div>
                             </motion.div>
                         ))}
                     </div>

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import {
     MapPin, BedDouble, Bath, Square, ChevronLeft, ChevronRight,
     Share2, Heart, MessageSquare, Phone, User,
-    Building2, Calendar, ShieldCheck, Zap, Crown,
+    Building2, Calendar, ShieldCheck, BadgeCheck, Zap, Crown,
     ArrowRight, Loader2, X, Maximize2
 } from 'lucide-react'
 import { IconWhatsApp } from '@/components/ui/SocialIcons'
@@ -441,7 +441,12 @@ export default function PropertyDetailPage() {
                                 <CardContent className="p-6 sm:p-8 space-y-8">
                                     {/* Agent Profile Info */}
                                     <div className="flex items-center gap-4">
-                                        <div className="relative h-20 w-20 rounded-2xl overflow-hidden bg-zinc-100 ring-4 ring-zinc-50 shrink-0">
+                                        <div className={cn(
+                                            "relative h-20 w-20 rounded-2xl overflow-hidden bg-white shrink-0",
+                                            isPaidVerifiedAgent(agent)
+                                                ? "ring-2 ring-[#1883FF] shadow-md shadow-[#1883FF]/20"
+                                                : "ring-4 ring-zinc-50"
+                                        )}>
                                             {agent?.avatar_url ? (
                                                 <img src={agent.avatar_url} alt={agent.full_name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                             ) : (
@@ -451,8 +456,11 @@ export default function PropertyDetailPage() {
                                             )}
                                         </div>
                                         <div className="min-w-0">
-                                            <h3 className="text-lg font-bold text-zinc-900 truncate">
-                                                {agent?.full_name || 'Consultor Inmobiliario'}
+                                            <h3 className="text-lg font-bold text-zinc-900 truncate inline-flex items-center gap-1.5 max-w-full">
+                                                <span className="truncate">{agent?.full_name || 'Consultor Inmobiliario'}</span>
+                                                {isPaidVerifiedAgent(agent) && (
+                                                    <BadgeCheck className="h-4 w-4 text-[#1883FF] fill-[#1883FF]/15 shrink-0" />
+                                                )}
                                             </h3>
                                             <div className="flex items-center gap-1.5 text-zinc-500 text-sm">
                                                 <Building2 className="h-3.5 w-3.5" />

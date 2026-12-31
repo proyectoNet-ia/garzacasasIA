@@ -393,7 +393,7 @@ export function FeaturedProperties({ limit, randomize = false, sidebarLayout = f
 
                                                 <div className="flex items-center justify-between gap-2 pt-3 mt-1">
                                                     <div className="flex items-center gap-2 min-w-0">
-                                                        <div className="h-8 w-8 rounded-full bg-zinc-100 overflow-hidden ring-1 ring-zinc-200 shrink-0">
+                                                        <div className="h-8 w-8 rounded-full bg-white overflow-hidden ring-1 ring-zinc-200 shrink-0">
                                                             {agent?.avatar_url ? (
                                                                 <img src={agent.avatar_url} alt={agent.full_name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                                             ) : (

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Star, MessageSquare, ArrowUpRight, ShieldCheck } from "lucide-react"
+import { Star, MessageSquare, ArrowUpRight, ShieldCheck, BadgeCheck } from "lucide-react"
 import { IconWhatsApp } from "@/components/ui/SocialIcons"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 import { createClient } from "@/lib/supabase-client"
@@ -177,7 +177,7 @@ export function Agents() {
                                     <div>
                                         {/* Clickable image area → goes to agent profile */}
                                         <Link href={`/agentes/${agent.id}`} className="block">
-                                            <div className="relative h-48 sm:h-auto sm:aspect-[4/5] rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden mb-3 sm:mb-4 bg-zinc-100">
+                                            <div className={`relative h-48 sm:h-auto sm:aspect-[4/5] rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden mb-3 sm:mb-4 bg-white ${agent.isVerified ? 'ring-2 ring-[#1883FF]/40' : ''}`}>
                                                 <img
                                                     src={agent.avatar_url || ''}
                                                     alt={agent.full_name || ''}
@@ -185,6 +185,12 @@ export function Agents() {
                                                     decoding="async"
                                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                                 />
+                                                {agent.isVerified && (
+                                                    <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#0b3a7b]/90 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md">
+                                                        <ShieldCheck className="h-3 w-3 text-[#75C3FF]" />
+                                                        Verificado
+                                                    </div>
+                                                )}
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-500" />
                                                 {/* View Profile Overlay */}
                                                 <div className="absolute inset-0 flex items-end justify-center pb-3 sm:pb-6 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-500">
@@ -201,7 +207,7 @@ export function Agents() {
                                                     <h3 className="text-base font-bold text-zinc-700 group-hover:text-blue-600 transition-colors truncate flex items-center gap-1">
                                                         <span className="truncate">{agent.full_name}</span>
                                                         {agent.isVerified && (
-                                                            <ShieldCheck className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                                                            <BadgeCheck className="h-4 w-4 text-[#1883FF] fill-[#1883FF]/15 shrink-0" />
                                                         )}
                                                     </h3>
                                                     <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400 truncate">{agent.role}</p>

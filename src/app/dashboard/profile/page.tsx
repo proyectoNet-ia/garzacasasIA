@@ -218,7 +218,7 @@ export default function ProfilePage() {
                     </CardHeader>
                     <CardContent className="pt-8 flex flex-col items-center">
                         <div className="relative group p-1 rounded-full border-2 border-dashed border-zinc-200 hover:border-blue-500 transition-colors">
-                            <div className="h-32 w-32 rounded-full overflow-hidden bg-zinc-100 flex items-center justify-center text-zinc-400">
+                            <div className="h-32 w-32 rounded-full overflow-hidden bg-white flex items-center justify-center text-zinc-400">
                                 {profile?.avatar_url ? (
                                     <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
                                 ) : (
