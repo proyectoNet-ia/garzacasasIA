@@ -101,37 +101,37 @@ export function Hero({ config }: HeroProps) {
                         {/* Search Bar - Premium Dark Mode */}
                         <div className="relative group/searchbar">
                             <div className="absolute -inset-1 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-[2.5rem] blur-2xl opacity-0 md:group-hover/searchbar:opacity-100 transition duration-1000" />
-                            <div className="relative flex flex-col p-4 gap-4 md:p-2 md:flex-row md:items-center md:gap-2 rounded-[2.5rem] bg-zinc-900/60 backdrop-blur-3xl border border-white/10 shadow-2xl transition-all duration-500 md:hover:border-white/20">
+                            <div className="relative flex flex-col p-3.5 gap-3 md:p-2 md:flex-row md:items-center md:gap-1 rounded-[2rem] md:rounded-full bg-zinc-900/75 backdrop-blur-3xl border border-white/10 shadow-2xl transition-all duration-500 md:hover:border-white/20">
                                 {/* Location Input */}
-                                <div className="relative w-full flex-[1.5]">
-                                    <MapPin className="absolute left-6 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-300" />
+                                <div className="relative w-full md:flex-1 md:min-w-0">
+                                    <MapPin className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-300 pointer-events-none" />
                                     <input
                                         type="text"
                                         placeholder="¿En qué zona buscas?"
-                                        className="h-14 md:h-16 w-full rounded-[2rem] bg-zinc-800/50 md:bg-transparent pl-14 pr-4 text-white placeholder:text-zinc-500 outline-none transition-all focus:bg-zinc-800/80 md:focus:bg-transparent"
+                                        className="h-14 w-full rounded-2xl md:rounded-full bg-zinc-800/60 md:bg-transparent pl-13 pr-4 text-sm text-white placeholder:text-zinc-400 outline-none transition-all focus:bg-zinc-800/80 md:focus:bg-transparent"
                                         value={localLocation}
                                         onChange={(e) => setLocalLocation(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                                     />
                                 </div>
 
-                                <div className="hidden h-10 w-px bg-white/10 md:block" />
+                                <div className="hidden md:block h-8 w-px bg-white/10 shrink-0 self-center" />
 
-                                <div className="flex flex-col sm:flex-row gap-4 md:gap-0 w-full md:w-auto">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:flex md:items-center gap-3 md:gap-1 w-full md:w-auto shrink-0">
                                     {/* Property Type Select */}
-                                    <div className="w-full min-w-[160px]">
+                                    <div className="w-full md:w-[165px] shrink-0">
                                         <Select
                                             value={filters.type || 'all'}
                                             onValueChange={(val) => updateFilter('type', val === 'all' ? '' : val)}
                                         >
-                                            <SelectTrigger className="h-14 md:h-16 border-none bg-zinc-800/50 md:bg-transparent text-white focus:ring-0 shadow-none hover:bg-white/5 rounded-[2rem] md:rounded-2xl px-6 data-[state=open]:bg-zinc-800/80 md:data-[state=open]:bg-transparent">
-                                                <div className="flex items-center gap-3">
-                                                    <HomeIcon className="h-5 w-5 text-blue-300" />
-                                                    <span className="font-bold text-sm tracking-tight"><SelectValue placeholder="Tipo" /></span>
+                                            <SelectTrigger className="w-full !h-14 border-none !bg-zinc-800/60 md:!bg-transparent dark:md:!bg-transparent text-white focus:ring-0 shadow-none hover:!bg-white/5 dark:hover:!bg-white/5 rounded-2xl md:rounded-full px-5 cursor-pointer data-[state=open]:!bg-zinc-800/80 md:data-[state=open]:!bg-white/5">
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                    <HomeIcon className="h-4 w-4 text-blue-300 shrink-0" />
+                                                    <span className="font-bold text-sm tracking-tight truncate"><SelectValue placeholder="Tipo" /></span>
                                                 </div>
                                             </SelectTrigger>
                                             <SelectContent className="bg-zinc-900 border-zinc-800 text-white rounded-2xl p-1 shadow-2xl backdrop-blur-3xl">
-                                                <SelectItem value="all" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Cualquier Tipo</SelectItem>
+                                                <SelectItem value="all" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Tipo</SelectItem>
                                                 <SelectItem value="Casa" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Casa</SelectItem>
                                                 <SelectItem value="Departamento" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Departamento</SelectItem>
                                                 <SelectItem value="Terreno" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Terreno</SelectItem>
@@ -140,22 +140,22 @@ export function Hero({ config }: HeroProps) {
                                         </Select>
                                     </div>
 
-                                    <div className="hidden h-10 w-px bg-white/10 md:block" />
+                                    <div className="hidden md:block h-8 w-px bg-white/10 shrink-0 self-center" />
 
                                     {/* Price Range Select */}
-                                    <div className="w-full min-w-[180px]">
+                                    <div className="w-full md:w-[175px] shrink-0">
                                         <Select
                                             value={filters.priceRange || 'all'}
                                             onValueChange={(val) => updateFilter('priceRange', val === 'all' ? '' : val)}
                                         >
-                                            <SelectTrigger className="h-14 md:h-16 border-none bg-zinc-800/50 md:bg-transparent text-white focus:ring-0 shadow-none hover:bg-white/5 rounded-[2rem] md:rounded-2xl px-6 data-[state=open]:bg-zinc-800/80 md:data-[state=open]:bg-transparent">
-                                                <div className="flex items-center gap-3">
-                                                    <DollarSign className="h-5 w-5 text-blue-300" />
-                                                    <span className="font-bold text-sm tracking-tight"><SelectValue placeholder="Precio" /></span>
+                                            <SelectTrigger className="w-full !h-14 border-none !bg-zinc-800/60 md:!bg-transparent dark:md:!bg-transparent text-white focus:ring-0 shadow-none hover:!bg-white/5 dark:hover:!bg-white/5 rounded-2xl md:rounded-full px-5 cursor-pointer data-[state=open]:!bg-zinc-800/80 md:data-[state=open]:!bg-white/5">
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                    <DollarSign className="h-4 w-4 text-blue-300 shrink-0" />
+                                                    <span className="font-bold text-sm tracking-tight truncate"><SelectValue placeholder="Precio" /></span>
                                                 </div>
                                             </SelectTrigger>
                                             <SelectContent className="bg-zinc-900 border-zinc-800 text-white rounded-2xl p-1 shadow-2xl backdrop-blur-3xl">
-                                                <SelectItem value="all" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Cualquier Precio</SelectItem>
+                                                <SelectItem value="all" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Precio</SelectItem>
                                                 <SelectItem value="0-5M" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Hasta $5M</SelectItem>
                                                 <SelectItem value="5-15M" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">$5M - $15M</SelectItem>
                                                 <SelectItem value="15M+" className="rounded-xl focus:bg-blue-600/20 focus:text-blue-400 font-bold">Más de $15M</SelectItem>
@@ -166,10 +166,10 @@ export function Hero({ config }: HeroProps) {
 
                                 {/* Search Button */}
                                 <Button
-                                    className="mt-2 md:mt-0 h-14 w-full md:w-14 shrink-0 rounded-[2rem] md:rounded-full bg-blue-500 p-0 text-white transition-all duration-300 hover:bg-blue-400 hover:scale-[1.02] md:hover:scale-[1.1] active:scale-95 shadow-xl shadow-blue-500/40 ring-1 ring-blue-300/30 md:mr-2 flex items-center justify-center gap-2"
+                                    className="mt-1 md:mt-0 h-13 md:h-12 w-full md:w-12 shrink-0 rounded-2xl md:rounded-full bg-blue-500 p-0 text-white transition-all duration-300 hover:bg-blue-400 hover:scale-[1.02] md:hover:scale-105 active:scale-95 shadow-xl shadow-blue-500/40 ring-1 ring-blue-300/30 md:ml-1 md:mr-1 flex items-center justify-center gap-2"
                                     onClick={handleSearch}
                                 >
-                                    <Search className="h-5 w-5 md:h-6 md:w-6" />
+                                    <Search className="h-5 w-5" />
                                     <span className="font-black tracking-widest uppercase md:sr-only">Buscar</span>
                                 </Button>
                             </div>

@@ -434,19 +434,14 @@ export default function PropertyDetailPage() {
                         <div className="space-y-8 lg:sticky lg:top-28 lg:self-start">
                             {/* Agent Card */}
                             <Card className="rounded-[2rem] sm:rounded-[3rem] border-zinc-200 shadow-xl overflow-hidden bg-white">
-                                <CardHeader className="bg-zinc-900 text-white p-6 sm:p-8">
-                                    <CardTitle className="text-xl">Contactar al Agente</CardTitle>
-                                    <CardDescription className="text-zinc-400">Atención personalizada inmediata</CardDescription>
+                                <CardHeader className="bg-gradient-to-r from-[#0b3a7b] to-blue-700 text-white p-6 sm:p-8">
+                                    <CardTitle className="text-xl font-black tracking-tight">Contactar al Agente</CardTitle>
+                                    <CardDescription className="text-blue-100/90 font-medium">Atención personalizada inmediata</CardDescription>
                                 </CardHeader>
                                 <CardContent className="p-6 sm:p-8 space-y-8">
                                     {/* Agent Profile Info */}
                                     <div className="flex items-center gap-4">
-                                        <div className={cn(
-                                            "relative h-20 w-20 rounded-2xl overflow-hidden bg-white shrink-0",
-                                            isPaidVerifiedAgent(agent)
-                                                ? "ring-2 ring-[#1883FF] shadow-md shadow-[#1883FF]/20"
-                                                : "ring-4 ring-zinc-50"
-                                        )}>
+                                        <div className="relative h-20 w-20 rounded-2xl overflow-hidden bg-white border border-zinc-200 ring-2 ring-zinc-100 shadow-md shadow-zinc-900/10 shrink-0">
                                             {agent?.avatar_url ? (
                                                 <img src={agent.avatar_url} alt={agent.full_name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                             ) : (
@@ -534,10 +529,10 @@ export default function PropertyDetailPage() {
                                 </p>
                                 <Button
                                     onClick={handleSimilarSearch}
-                                    className="w-full bg-white text-blue-700 hover:bg-zinc-100 rounded-2xl font-bold"
+                                    className="group w-full h-12 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 rounded-2xl font-bold shadow-sm"
                                 >
                                     Activar búsqueda IA
-                                    <ArrowRight className="ml-2 h-4 w-4" />
+                                    <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                                 </Button>
                             </div>
                         </div>

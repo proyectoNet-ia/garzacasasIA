@@ -152,14 +152,16 @@ export default function AgentProfilePage() {
                                 className="flex-1 min-w-0 text-center md:text-left"
                             >
                                 {isVerified && (
-                                    <div className="inline-flex items-center gap-2 rounded-full border border-[#1883FF]/40 bg-[#1883FF]/15 px-3.5 py-1.5 mb-3 shadow-sm">
-                                        <ShieldCheck className="h-3.5 w-3.5 text-[#75C3FF] shrink-0" />
-                                        <span className="font-bold uppercase tracking-wider text-[10px] text-white">
-                                            Agente Verificado · Identidad y contacto validados
-                                        </span>
+                                    <div className="mb-3 flex justify-center md:justify-start">
+                                        <div className="inline-flex items-center gap-2 rounded-full border border-[#1883FF]/40 bg-[#1883FF]/15 px-3.5 py-1.5 shadow-sm">
+                                            <ShieldCheck className="h-3.5 w-3.5 text-[#75C3FF] shrink-0" />
+                                            <span className="font-bold uppercase tracking-wider text-[10px] text-white">
+                                                Agente Verificado · Identidad y contacto validados
+                                            </span>
+                                        </div>
                                     </div>
                                 )}
-                                <h1 className="text-3xl md:text-4xl font-black text-white leading-tight inline-flex items-center justify-center md:justify-start gap-2.5 flex-wrap">
+                                <h1 className="text-3xl md:text-4xl font-black text-white leading-tight flex items-center justify-center md:justify-start gap-2.5 flex-wrap">
                                     <span>{agent.full_name || 'Consultor Inmobiliario'}</span>
                                     {isVerified && (
                                         <BadgeCheck className="h-7 w-7 text-[#1883FF] fill-[#1883FF]/20 shrink-0" />
