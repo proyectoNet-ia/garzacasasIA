@@ -24,6 +24,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { PlusvaliaBadge } from '@/components/inegi/PlusvaliaBadge'
 import { ServiciosCercanos } from '@/components/inegi/ServiciosCercanos'
 import { useSearch } from '@/providers/SearchProvider'
+import { useInteractions } from '@/providers/InteractionsProvider'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
 import { isPaidVerifiedAgent } from '@/lib/anti-abuse'
 import { fetchPublicAgentById } from '@/lib/public-agents'
@@ -84,35 +85,75 @@ export default function PropertyDetailPage() {
     const [activeImage, setActiveImage] = useState<string | null>(null)
     const [isLightboxOpen, setIsLightboxOpen] = useState(false)
     const [currentImageIndex, setCurrentImageIndex] = useState(0)
-    const [isLiked, setIsLiked] = useState(false)
+    const { isFavorite, toggleFavorite } = useInteractions()
+    const isLiked = property?.id ? isFavorite(property.id) : false
+
+    const copyUrlToClipboard = async (url: string) => {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(url)
+            return
+        }
+        const textarea = document.createElement('textarea')
+        textarea.value = url
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textarea)
+    }
 
     const handleShare = async () => {
+        if (!property) return
+        const shareUrl = window.location.href
+        const shareText = property.description
+            ? `${property.description.slice(0, 100)}${property.description.length > 100 ? '...' : ''}`
+            : `${property.title} en Garza Casas`
+
         try {
-            if (navigator.share) {
+            if (typeof navigator.share === 'function') {
                 await navigator.share({
                     title: property.title,
-                    text: property.description?.substring(0, 100) + '...',
-                    url: window.location.href,
+                    text: shareText,
+                    url: shareUrl,
                 })
                 trackPropertyInteraction(property.id, property.agent_id, 'share')
-            } else {
-                // Fallback for browsers that don't support Web Share API
-                await navigator.clipboard.writeText(window.location.href)
-                toast.success('Enlace copiado al portapapeles')
-                trackPropertyInteraction(property.id, property.agent_id, 'share', { method: 'copy_clipboard' })
+                return
             }
-        } catch (error) {
-            console.error('Error sharing:', error)
+        } catch (error: any) {
+            // Si el usuario cerró el diálogo nativo, no hacer fallback
+            if (error?.name === 'AbortError') return
+        }
+
+        try {
+            await copyUrlToClipboard(shareUrl)
+            toast.success('Enlace copiado al portapapeles')
+            trackPropertyInteraction(property.id, property.agent_id, 'share', { method: 'copy_clipboard' })
+        } catch {
+            toast.error('No se pudo copiar el enlace')
         }
     }
 
     const handleLike = () => {
-        setIsLiked(!isLiked)
-        if (!isLiked) {
+        if (!property?.id) return
+        const nextLiked = !isLiked
+        toggleFavorite(property.id)
+
+        if (nextLiked) {
             toast.success('Agregado a favoritos', {
                 icon: <Heart className="h-4 w-4 text-red-500 fill-red-500" />
             })
-            trackPropertyInteraction(property.id, property.agent_id, 'favorite')
+            if (property.agent_id) {
+                trackPropertyInteraction(property.id, property.agent_id, 'favorite')
+            }
+            recordUserAffinity({
+                propertyType: property.property_type,
+                listingType: property.listing_type,
+                location: property.location,
+                price: property.price,
+            }, 3)
+        } else {
+            toast('Eliminado de favoritos')
         }
     }
 
@@ -228,23 +269,29 @@ export default function PropertyDetailPage() {
                         </Button>
                         <div className="flex items-center gap-3">
                             <Button
+                                type="button"
                                 variant="outline"
                                 size="icon"
                                 onClick={handleShare}
-                                className="rounded-full border-zinc-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all shadow-sm active:scale-95"
+                                aria-label="Compartir propiedad"
+                                className="rounded-full border-zinc-200 text-zinc-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all shadow-sm active:scale-95"
                                 title="Compartir"
                             >
                                 <Share2 className="h-4 w-4" />
                             </Button>
                             <Button
+                                type="button"
                                 variant="outline"
                                 size="icon"
                                 onClick={handleLike}
+                                aria-label={isLiked ? "Quitar de favoritos" : "Guardar en favoritos"}
                                 className={cn(
                                     "rounded-full border-zinc-200 transition-all shadow-sm active:scale-95",
-                                    isLiked ? "bg-red-50 text-red-500 border-red-200" : "hover:bg-red-50 hover:text-red-500 hover:border-red-200"
+                                    isLiked
+                                        ? "bg-red-50 text-red-500 border-red-200 hover:bg-red-100 hover:text-red-600 hover:border-red-300"
+                                        : "text-zinc-600 hover:bg-red-50 hover:text-red-500 hover:border-red-200"
                                 )}
-                                title="Favorito"
+                                title={isLiked ? "Quitar de favoritos" : "Guardar en favoritos"}
                             >
                                 <Heart className={cn("h-4 w-4 transition-all", isLiked && "fill-current scale-110")} />
                             </Button>
