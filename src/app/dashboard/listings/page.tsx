@@ -57,7 +57,7 @@ export default function ListingsPage() {
 
         const { data } = await supabase
             .from('properties')
-            .select('id, title, location, price, property_type, status, main_image_url, created_at')
+            .select('id, title, description, location, price, property_type, listing_type, status, main_image_url, images, features, municipio_clave, latitude, longitude, created_at')
             .eq('agent_id', user.id)
             .order(sortBy, { ascending: sortDir === 'asc' })
 
