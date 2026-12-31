@@ -335,8 +335,8 @@ export default function AdminSupportPage() {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
                 <div>
-                    <h1 className="text-3xl font-black text-zinc-900 tracking-tight flex items-center gap-3">
-                        <LifeBuoy className="h-8 w-8 text-indigo-600" />
+                    <h1 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight flex items-center gap-2.5">
+                        <LifeBuoy className="h-6 w-6 text-indigo-600" />
                         Centro de Soporte Técnico
                     </h1>
                     <p className="text-zinc-500 font-medium mt-1">
@@ -494,56 +494,75 @@ export default function AdminSupportPage() {
                     {selectedTicket ? (
                         <>
                             {/* Ticket Detail Header */}
-                            <div className="p-6 border-b border-zinc-100 bg-white shrink-0 space-y-4">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-1">
-                                            <h2 className="text-xl font-black text-zinc-900">{selectedTicket.subject}</h2>
-                                            {getStatusBadge(selectedTicket.status)}
+                            <div className="p-5 sm:p-6 border-b border-zinc-100 bg-white shrink-0 space-y-4">
+                                <div className="space-y-3">
+                                    {/* Top bar: metadata + controls */}
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 font-medium">
+                                            <span className="px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-700 font-bold text-[11px]">
+                                                {selectedTicket.category === 'other'
+                                                    ? 'Moderación / Otro'
+                                                    : selectedTicket.category === 'technical'
+                                                      ? 'Técnico'
+                                                      : selectedTicket.category === 'billing'
+                                                        ? 'Facturación'
+                                                        : selectedTicket.category === 'property_ai'
+                                                          ? 'Propiedades / IA'
+                                                          : 'General'}
+                                            </span>
+                                            <span>•</span>
+                                            <span>
+                                                {new Date(selectedTicket.created_at).toLocaleDateString('es-MX', {
+                                                    day: 'numeric',
+                                                    month: 'short',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                })}
+                                            </span>
                                             {selectedTicket.priority === 'priority' && (
                                                 <Badge className="bg-indigo-600 text-white text-[9px] font-black border-none">
                                                     PLAN PLATINO / ENTERPRISE
                                                 </Badge>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-3 text-xs text-zinc-500 font-medium">
-                                            <span>Categoría: <strong className="text-zinc-700 uppercase">{selectedTicket.category}</strong></span>
-                                            <span>•</span>
-                                            <span>Creado el {new Date(selectedTicket.created_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+
+                                        {/* Action dropdowns */}
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <select
+                                                value={selectedTicket.status}
+                                                onChange={(e) => updateTicketStatus(selectedTicket.id, e.target.value as any)}
+                                                className="bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs font-bold rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+                                            >
+                                                <option value="open">Abierto</option>
+                                                <option value="in_progress">En Curso</option>
+                                                <option value="resolved">Resuelto</option>
+                                                <option value="closed">Cerrado</option>
+                                            </select>
+
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => updateTicketPriority(
+                                                    selectedTicket.id,
+                                                    selectedTicket.priority === 'priority' ? 'standard' : 'priority'
+                                                )}
+                                                className={cn(
+                                                    "text-xs font-bold rounded-xl",
+                                                    selectedTicket.priority === 'priority'
+                                                        ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                                        : "border-zinc-200 text-zinc-600"
+                                                )}
+                                            >
+                                                <Crown className="h-3.5 w-3.5 mr-1" />
+                                                {selectedTicket.priority === 'priority' ? 'Prioritario' : 'Estándar'}
+                                            </Button>
                                         </div>
                                     </div>
 
-                                    {/* Action dropdowns */}
-                                    <div className="flex items-center gap-2">
-                                        <select
-                                            value={selectedTicket.status}
-                                            onChange={(e) => updateTicketStatus(selectedTicket.id, e.target.value as any)}
-                                            className="bg-zinc-50 border border-zinc-200 text-zinc-900 text-xs font-bold rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                                        >
-                                            <option value="open">Abierto</option>
-                                            <option value="in_progress">En Curso</option>
-                                            <option value="resolved">Resuelto</option>
-                                            <option value="closed">Cerrado</option>
-                                        </select>
-
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => updateTicketPriority(
-                                                selectedTicket.id,
-                                                selectedTicket.priority === 'priority' ? 'standard' : 'priority'
-                                            )}
-                                            className={cn(
-                                                "text-xs font-bold rounded-xl",
-                                                selectedTicket.priority === 'priority'
-                                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                                    : "border-zinc-200 text-zinc-600"
-                                            )}
-                                        >
-                                            <Crown className="h-3.5 w-3.5 mr-1" />
-                                            {selectedTicket.priority === 'priority' ? 'Prioritario' : 'Estándar'}
-                                        </Button>
-                                    </div>
+                                    {/* Full-width Subject Title */}
+                                    <h2 className="text-base font-bold text-zinc-900 leading-snug">
+                                        {selectedTicket.subject}
+                                    </h2>
                                 </div>
 
                                 {/* Agent Details Bar */}
