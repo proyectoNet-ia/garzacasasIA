@@ -67,19 +67,19 @@ export function Agents() {
     useEffect(() => {
         async function fetchAgents() {
             try {
-                // Vista pública segura de agentes (excluye email, datos de pago y suspendidos)
+                // Vista pública segura de agentes y admins (excluye email, datos de pago y suspendidos)
                 let { data, error } = await supabase
                     .from('public_agent_profiles')
                     .select(PUBLIC_AGENT_COLUMNS)
-                    .eq('role', 'agent')
-                    .limit(12)
+                    .in('role', ['agent', 'admin'])
+                    .limit(16)
 
                 if (error) {
                     const fallback = await supabase
                         .from('profiles')
-                        .select('id, full_name, company_name, avatar_url, bio, phone, whatsapp, created_at')
-                        .eq('role', 'agent')
-                        .limit(8)
+                        .select('id, full_name, company_name, avatar_url, bio, phone, whatsapp, role, is_unlimited, subscription_plan, subscription_status, subscription_expires_at, created_at')
+                        .in('role', ['agent', 'admin'])
+                        .limit(16)
                     if (fallback.error) throw fallback.error
                     data = fallback.data as any
                 }
@@ -123,9 +123,13 @@ export function Agents() {
                     }
                 })
 
-                // Priorizar agentes con plan de paga vigente; fallback a todos si aún no hay planes activos
-                const paidAgents = allFormatted.filter((a) => a.isVerified)
-                setAgents((paidAgents.length > 0 ? paidAgents : allFormatted).slice(0, 8))
+                // Priorizar verificados/pagos y mayor calificación al inicio manteniendo visibles los demás activos
+                const sortedAgents = [...allFormatted].sort((a, b) => {
+                    const verDiff = Number(Boolean(b.isVerified)) - Number(Boolean(a.isVerified))
+                    if (verDiff !== 0) return verDiff
+                    return parseFloat(b.stats?.rating || '0') - parseFloat(a.stats?.rating || '0')
+                })
+                setAgents(sortedAgents.slice(0, 8))
             } catch (error) {
                 console.error('Error fetching agents:', error)
             } finally {
