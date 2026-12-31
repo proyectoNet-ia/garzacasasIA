@@ -21,7 +21,7 @@ export function MobileMenu({ className, triggerColor }: MobileMenuProps) {
         <div className={cn("lg:hidden", className)}>
             <Sheet>
                 <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" className={`transition-colors ${triggerColor || "text-white hover:bg-white/10"}`}>
+                    <Button variant="ghost" size="icon" className={`transition-colors ${triggerColor || "text-white hover:text-white hover:bg-white/10"}`}>
                         <Menu className="h-6 w-6" />
                     </Button>
                 </SheetTrigger>

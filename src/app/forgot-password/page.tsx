@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
                         </div>
                         <Button
                             asChild
-                            className="w-full h-12 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold"
+                            className="w-full h-12 rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white font-bold"
                             variant="outline"
                         >
                             <Link href="/login">

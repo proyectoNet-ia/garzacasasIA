@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from "./WhatsAppLeadModal"
 import { isPaidVerifiedAgent } from "@/lib/anti-abuse"
 import { PUBLIC_AGENT_COLUMNS } from "@/lib/public-agents"
+import { calculateAgentRating } from "@/lib/agent-rating"
 
 interface Agent {
     id: string
@@ -83,28 +84,44 @@ export function Agents() {
                     data = fallback.data as any
                 }
 
-                const allFormatted: Agent[] = (data || [])
-                    .filter((p: any) => p.status !== 'suspended')
-                    .map((p: any) => {
-                        const years = p.created_at
-                            ? Math.max(1, new Date().getFullYear() - new Date(p.created_at).getFullYear() + 1)
-                            : 1
-                        return {
-                            id: p.id,
-                            full_name: p.full_name || 'Agente Garza Casas',
-                            role: p.company_name || 'Consultor Inmobiliario',
-                            avatar_url: p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name || 'A')}&background=1e3a5f&color=fff`,
-                            bio: p.bio,
-                            phone: p.phone || null,
-                            whatsapp: p.whatsapp || p.phone || null,
-                            isVerified: isPaidVerifiedAgent(p),
-                            stats: {
-                                sales: "10+",
-                                rating: "5.0",
-                                experience: `${years} ${years === 1 ? 'año' : 'años'}`
-                            }
-                        }
+                const rows = (data || []).filter((p: any) => p.status !== 'suspended')
+                const agentIds = rows.map((p: any) => p.id).filter(Boolean)
+
+                // Conteo en lote de propiedades activas para evaluar reputación real sin N+1
+                const propertyCountByAgent: Record<string, number> = {}
+                if (agentIds.length > 0) {
+                    const { data: activeProps } = await supabase
+                        .from('properties')
+                        .select('agent_id')
+                        .in('agent_id', agentIds)
+                        .eq('status', 'active')
+
+                    ;(activeProps || []).forEach((row: { agent_id: string }) => {
+                        propertyCountByAgent[row.agent_id] = (propertyCountByAgent[row.agent_id] || 0) + 1
                     })
+                }
+
+                const allFormatted: Agent[] = rows.map((p: any) => {
+                    const years = p.created_at
+                        ? Math.max(1, new Date().getFullYear() - new Date(p.created_at).getFullYear() + 1)
+                        : 1
+                    const rating = calculateAgentRating(p, propertyCountByAgent[p.id] || 0)
+                    return {
+                        id: p.id,
+                        full_name: p.full_name || 'Agente Garza Casas',
+                        role: p.company_name || 'Consultor Inmobiliario',
+                        avatar_url: p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.full_name || 'A')}&background=1e3a5f&color=fff`,
+                        bio: p.bio,
+                        phone: p.phone || null,
+                        whatsapp: p.whatsapp || p.phone || null,
+                        isVerified: isPaidVerifiedAgent(p),
+                        stats: {
+                            sales: "10+",
+                            rating: rating.formatted,
+                            experience: `${years} ${years === 1 ? 'año' : 'años'}`
+                        }
+                    }
+                })
 
                 // Priorizar agentes con plan de paga vigente; fallback a todos si aún no hay planes activos
                 const paidAgents = allFormatted.filter((a) => a.isVerified)

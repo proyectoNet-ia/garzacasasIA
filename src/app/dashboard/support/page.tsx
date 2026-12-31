@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase-client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -136,8 +137,12 @@ export default function SupportPage() {
                         <div className="flex-1">
                             <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1">Mejora tu Soporte</p>
                             <p className="text-xs font-bold leading-tight mb-2">Obtén respuestas en menos de 2 horas con los planes Premium.</p>
-                            <Button variant="ghost" className="h-7 text-[9px] w-full bg-white/10 border-white/20 text-white font-black uppercase tracking-widest hover:bg-white/20">
-                                Ver Planes
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="h-7 text-[9px] w-full bg-white/10 border border-white/20 text-white font-black uppercase tracking-widest hover:bg-white/20 hover:text-white"
+                            >
+                                <Link href="/dashboard/suscripcion">Ver Planes</Link>
                             </Button>
                         </div>
                     </div>

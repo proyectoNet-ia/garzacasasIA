@@ -23,6 +23,7 @@ import { motion } from 'framer-motion'
 import { WhatsAppLeadModal, type WhatsAppLeadTarget } from '@/components/marketing/WhatsAppLeadModal'
 import { isPaidVerifiedAgent } from '@/lib/anti-abuse'
 import { fetchPublicAgentById } from '@/lib/public-agents'
+import { calculateAgentRating } from '@/lib/agent-rating'
 
 export default function AgentProfilePage() {
     const { id } = useParams()
@@ -82,6 +83,7 @@ export default function AgentProfilePage() {
 
     const waNumber = (agent?.whatsapp || agent?.phone || '').replace(/\D/g, '')
     const isVerified = isPaidVerifiedAgent(agent)
+    const ratingData = calculateAgentRating(agent, properties.length)
     const yearsExperience = agent?.created_at
         ? Math.max(1, new Date().getFullYear() - new Date(agent.created_at).getFullYear() + 1)
         : 1
@@ -103,7 +105,7 @@ export default function AgentProfilePage() {
                         <Button
                             variant="ghost"
                             onClick={() => router.back()}
-                            className="text-zinc-400 hover:text-white pl-0 font-bold group mb-8 gap-2"
+                            className="text-zinc-300 hover:text-white hover:bg-white/10 -ml-3 px-3 rounded-xl font-bold group mb-8 gap-2"
                         >
                             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
                             Volver a Agentes
@@ -168,11 +170,21 @@ export default function AgentProfilePage() {
                                         <span className="font-bold text-white">{yearsExperience}</span>
                                         <span className="text-xs uppercase tracking-widest font-bold">{yearsExperience === 1 ? 'Año' : 'Años'} en la plataforma</span>
                                     </div>
-                                    <div className="flex items-center gap-1 text-amber-400">
-                                        {[1, 2, 3, 4, 5].map(s => (
-                                            <Star key={s} className="h-4 w-4 fill-amber-400" />
-                                        ))}
-                                        <span className="text-white font-bold ml-1">5.0</span>
+                                    <div className="flex items-center gap-1" title="Índice de confianza Garza Casas">
+                                        {[1, 2, 3, 4, 5].map((s) => {
+                                            const fillPct = Math.max(0, Math.min(100, (ratingData.score - (s - 1)) * 100))
+                                            return (
+                                                <div key={s} className="relative h-4 w-4">
+                                                    <Star className="h-4 w-4 text-zinc-600" />
+                                                    {fillPct > 0 && (
+                                                        <div className="absolute inset-0 overflow-hidden" style={{ width: `${fillPct}%` }}>
+                                                            <Star className="h-4 w-4 text-amber-400 fill-amber-400" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )
+                                        })}
+                                        <span className="text-white font-bold ml-1.5">{ratingData.formatted}</span>
                                     </div>
                                 </div>
 
@@ -197,7 +209,7 @@ export default function AgentProfilePage() {
                                         <Button
                                             asChild
                                             variant="outline"
-                                            className="h-12 px-6 border-zinc-700 text-white bg-white/5 hover:bg-white/10 rounded-2xl font-bold gap-2"
+                                            className="h-12 px-6 border-zinc-700 text-white bg-white/5 hover:bg-white/10 hover:text-white rounded-2xl font-bold gap-2"
                                         >
                                             <a href={`tel:${agent.phone}`}>
                                                 <Phone className="h-5 w-5" />
@@ -217,7 +229,7 @@ export default function AgentProfilePage() {
                         {[
                             { label: 'Propiedades publicadas', value: properties.length.toString(), icon: Building2, color: 'text-blue-600', bg: 'bg-blue-50' },
                             { label: 'Años en plataforma', value: yearsExperience.toString(), icon: Calendar, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                            { label: 'Calificación', value: '5.0 ★', icon: Star, color: 'text-amber-600', bg: 'bg-amber-50' },
+                            { label: 'Calificación', value: `${ratingData.formatted} ★`, icon: Star, color: 'text-amber-600', bg: 'bg-amber-50' },
                             { label: 'Nivel de cuenta', value: isVerified ? 'Verificado' : 'Básico', icon: ShieldCheck, color: isVerified ? 'text-green-600' : 'text-zinc-500', bg: isVerified ? 'bg-green-50' : 'bg-zinc-100' },
                         ].map((stat, i) => (
                             <motion.div

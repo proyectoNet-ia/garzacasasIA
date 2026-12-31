@@ -26,15 +26,21 @@ import {
     Trash2,
     AlertTriangle,
     ShieldAlert,
+    Star,
+    CheckCircle2,
+    Circle,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { formatPhone } from '@/hooks/usePhoneFormat'
+import { calculateAgentRating } from '@/lib/agent-rating'
 
 export default function ProfilePage() {
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [uploading, setUploading] = useState(false)
     const [profile, setProfile] = useState<any>(null)
+    const [activePropertiesCount, setActivePropertiesCount] = useState(0)
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
     const [deleteConfirmInput, setDeleteConfirmInput] = useState('')
     const [deletingAccount, setDeletingAccount] = useState(false)
@@ -52,14 +58,22 @@ export default function ProfilePage() {
             } = await supabase.auth.getUser()
             if (!user) return
 
-            const { data, error } = await supabase
-                .from('profiles')
-                .select('id, full_name, email, role, avatar_url, phone, whatsapp, company_name, bio, created_at')
-                .eq('id', user.id)
-                .single()
+            const [{ data, error }, { count }] = await Promise.all([
+                supabase
+                    .from('profiles')
+                    .select('id, full_name, email, role, avatar_url, phone, whatsapp, company_name, bio, created_at, subscription_plan, subscription_status, subscription_expires_at, is_unlimited')
+                    .eq('id', user.id)
+                    .single(),
+                supabase
+                    .from('properties')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('agent_id', user.id)
+                    .eq('status', 'active'),
+            ])
 
             if (error) throw error
             setProfile({ ...data, email: data.email || user.email })
+            setActivePropertiesCount(count || 0)
         } catch (error: any) {
             console.error('Error fetching profile:', error)
             toast.error('No se pudo cargar el perfil')
@@ -186,6 +200,7 @@ export default function ProfilePage() {
 
     const userInitial = profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || '?'
     const isAdmin = profile?.role === 'admin'
+    const ratingData = calculateAgentRating(profile, activePropertiesCount)
 
     return (
         <div className="max-w-5xl mx-auto space-y-6 lg:space-y-8 animate-in fade-in duration-500">
@@ -239,6 +254,42 @@ export default function ProfilePage() {
                                     {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : '—'}
                                 </span>
                             </div>
+                        </div>
+
+                        {/* Índice de Calificación Pública (Base 3.0 - 5.0 ★) */}
+                        <div className="mt-5 w-full rounded-2xl border border-amber-200/70 bg-amber-50/50 p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-zinc-700">Tu Calificación</span>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-black text-amber-700">
+                                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                                    {ratingData.formatted} / 5.0
+                                </span>
+                            </div>
+                            <ul className="space-y-1.5">
+                                {ratingData.criteria.map((c) => (
+                                    <li key={c.key} className="flex items-start justify-between gap-2 text-[11px]">
+                                        <span className="flex items-start gap-1.5 text-zinc-600" title={c.hint}>
+                                            {c.completed ? (
+                                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                                            ) : (
+                                                <Circle className="h-3.5 w-3.5 text-zinc-300 shrink-0 mt-0.5" />
+                                            )}
+                                            <span>{c.label}</span>
+                                        </span>
+                                        <span className="font-bold text-zinc-500 shrink-0">
+                                            +{c.earned.toFixed(1)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            {ratingData.score < 5.0 && (
+                                <Link
+                                    href={activePropertiesCount < 3 ? '/dashboard/listings' : '/dashboard/suscripcion'}
+                                    className="block text-center text-[11px] font-bold text-blue-600 hover:underline pt-1"
+                                >
+                                    Mejora tu puntaje a 5.0 ★ →
+                                </Link>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
