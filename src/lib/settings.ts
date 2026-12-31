@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { createClient as createBrowserClient } from '@/lib/supabase-client'
 
 export const DEFAULT_CONTACT_CONFIG = {
-    phone: "+52 (55) 1234-5678",
+    phone: "(55) 1234-5678",
     email: "contacto@garzacasas.com",
     whatsapp: "https://wa.me/525512345678",
     instagram: "https://instagram.com",

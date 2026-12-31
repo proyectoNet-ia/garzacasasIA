@@ -11,6 +11,7 @@ import { MobileMenu } from "./MobileMenu"
 import { NAVIGATION_LINKS } from "@/constants/navigation"
 import { BrandLogo } from "@/components/brand/BrandLogo"
 import { DEFAULT_CONTACT_CONFIG } from "@/lib/settings"
+import { formatPhoneDisplay } from "@/hooks/usePhoneFormat"
 
 interface ContactConfig {
     phone: string;
@@ -56,7 +57,7 @@ export function SecondaryNavbar({ contactConfig }: SecondaryNavbarProps) {
                         {contact.phone && (
                             <a href={`tel:${contact.phone}`} className="flex items-center gap-2 text-[10px] font-bold text-zinc-400 hover:text-white transition-colors uppercase tracking-widest">
                                 <Phone className="h-3 w-3 text-blue-500" />
-                                {contact.phone}
+                                {formatPhoneDisplay(contact.phone)}
                             </a>
                         )}
                         {contact.phone && contact.email && (

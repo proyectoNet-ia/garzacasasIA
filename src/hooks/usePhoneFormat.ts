@@ -16,6 +16,17 @@ export function formatPhone(raw: string): string {
 }
 
 /**
+ * Formatea teléfonos almacenados (incluyendo prefijos +52/+1) para mostrar siempre (XXX) XXX-XXXX
+ */
+export function formatPhoneDisplay(raw?: string | null): string {
+    if (!raw) return ''
+    const digits = raw.replace(/\D/g, '')
+    if (digits.length === 0) return ''
+    const local10 = digits.length > 10 ? digits.slice(-10) : digits
+    return formatPhone(local10)
+}
+
+/**
  * Elimina el formato y retorna solo los dígitos
  */
 export function stripPhone(formatted: string): string {

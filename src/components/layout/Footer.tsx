@@ -3,6 +3,7 @@ import { Phone, Mail } from "lucide-react"
 import { IconInstagram, IconFacebook, IconWhatsApp, IconLinkedIn } from "@/components/ui/SocialIcons"
 import { BrandLogo } from "@/components/brand/BrandLogo"
 import { DEFAULT_CONTACT_CONFIG } from "@/lib/settings"
+import { formatPhoneDisplay } from "@/hooks/usePhoneFormat"
 
 interface FooterProps {
     contactConfig?: {
@@ -54,7 +55,7 @@ export function Footer({ contactConfig }: FooterProps) {
                             {config.phone && (
                                 <a href={`tel:${config.phone.replace(/\s+/g, '')}`} className="flex items-center gap-2 hover:text-blue-600 transition-colors">
                                     <Phone className="h-4 w-4 text-zinc-400" />
-                                    {config.phone}
+                                    {formatPhoneDisplay(config.phone)}
                                 </a>
                             )}
                             {config.email && (

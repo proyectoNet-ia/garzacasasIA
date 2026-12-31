@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Phone, Mail, MapPin, Send } from "lucide-react"
 import { ScrollReveal } from "@/components/ui/ScrollReveal"
 import { toast } from "sonner"
+import { formatPhoneDisplay } from "@/hooks/usePhoneFormat"
 
 export interface ContactConfigProps {
     phone?: string
@@ -15,7 +16,7 @@ export interface ContactConfigProps {
 }
 
 export function Contact({ contactConfig }: { contactConfig?: ContactConfigProps | null }) {
-    const displayPhone = contactConfig?.phone || "+52 (81) 1234 5678"
+    const displayPhone = formatPhoneDisplay(contactConfig?.phone) || "(81) 1234-5678"
     const displayEmail = contactConfig?.email || "contacto@garzacasas.com"
     const displayAddress = contactConfig?.address || "Ciudad de México / Cobertura Nacional"
     const rawWhatsapp = contactConfig?.whatsapp || contactConfig?.phone || ""

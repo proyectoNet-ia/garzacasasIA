@@ -13,6 +13,7 @@ import { CMSSkeleton } from '@/components/admin/AdminSkeletons'
 import { StatusModal } from '@/components/ui/StatusModal'
 import { toast } from 'sonner'
 import { analyzeLogoFileLuminance } from '@/lib/brand'
+import { formatPhone, formatPhoneDisplay } from '@/hooks/usePhoneFormat'
 import { cn } from '@/lib/utils'
 
 type LogoSlot = 'onDark' | 'onLight'
@@ -116,7 +117,7 @@ export default function AdminCMS() {
                 setSiteIconUrl(data.site_icon_url || '')
                 setLogoOnDarkUrl(data.logo_on_dark_url || '')
                 setLogoOnLightUrl(data.logo_on_light_url || '')
-                setContactPhone(data.contact_phone || DEFAULT_CONTACT_CONFIG.phone)
+                setContactPhone(formatPhoneDisplay(data.contact_phone || DEFAULT_CONTACT_CONFIG.phone))
                 setContactEmail(data.contact_email || DEFAULT_CONTACT_CONFIG.email)
                 setContactWhatsapp(data.contact_whatsapp || DEFAULT_CONTACT_CONFIG.whatsapp)
                 setSocialMedia({
@@ -625,8 +626,8 @@ export default function AdminCMS() {
                             </Label>
                             <Input
                                 value={contactPhone}
-                                onChange={(e) => setContactPhone(e.target.value)}
-                                placeholder="+52 (81) 1234-5678"
+                                onChange={(e) => setContactPhone(formatPhone(e.target.value))}
+                                placeholder="(352) 100-4997"
                                 className="bg-zinc-50 border-zinc-200 text-zinc-900 font-medium"
                             />
                             <p className="text-[11px] text-zinc-400">Permite llamadas directas al hacer clic en la barra superior.</p>

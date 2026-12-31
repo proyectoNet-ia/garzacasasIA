@@ -23,6 +23,7 @@ import {
     XCircle
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatPhoneDisplay } from '@/hooks/usePhoneFormat'
 import { toast } from 'sonner'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -559,7 +560,7 @@ export default function AdminSupportPage() {
                                     {selectedTicket.agent?.phone && (
                                         <div className="text-right">
                                             <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">Contacto</p>
-                                            <p className="font-bold text-zinc-700">{selectedTicket.agent.phone}</p>
+                                            <p className="font-bold text-zinc-700">{formatPhoneDisplay(selectedTicket.agent.phone)}</p>
                                         </div>
                                     )}
                                 </div>

@@ -11,6 +11,7 @@ import {
 import { getAgentStats, refreshAgentStats, getTopProperties } from '@/lib/analytics'
 import { useSubscriptionLimits } from '@/hooks/useSubscriptionLimits'
 import { Button } from '@/components/ui/button'
+import { formatPhoneDisplay } from '@/hooks/usePhoneFormat'
 import Link from 'next/link'
 
 export default function StatsPage() {
@@ -295,7 +296,7 @@ export default function StatsPage() {
                                         <p className="text-xs text-zinc-500 truncate">
                                             {lead.property?.title || 'Contacto directo'} ·{' '}
                                             {canViewLeadDetails || limitsLoading ? (
-                                                <span className="font-semibold text-emerald-700">{lead.client_phone}</span>
+                                                <span className="font-semibold text-emerald-700">{formatPhoneDisplay(lead.client_phone)}</span>
                                             ) : (
                                                 <span className="font-semibold text-zinc-400 inline-flex items-center gap-1">
                                                     <Lock className="h-3 w-3" /> (•••) •••-••••

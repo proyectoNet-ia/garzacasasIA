@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription }
 import { Label } from '@/components/ui/label'
 import { Loader2, Save, Building2, Phone, Mail, Instagram, Facebook, ArrowRight, FileText, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
+import { formatPhone, formatPhoneDisplay } from '@/hooks/usePhoneFormat'
 
 const supabase = createClient()
 
@@ -35,7 +36,7 @@ export default function AdminSettings() {
 
                 if (siteData) {
                     setContactConfig({
-                        phone: siteData.contact_phone || '',
+                        phone: formatPhoneDisplay(siteData.contact_phone || ''),
                         email: siteData.contact_email || '',
                         whatsapp: siteData.contact_whatsapp || '',
                         instagram: siteData.social_instagram || '',
@@ -148,8 +149,8 @@ export default function AdminSettings() {
                                 <Input
                                     id="contact_phone"
                                     value={contactConfig.phone}
-                                    onChange={(e) => setContactConfig({ ...contactConfig, phone: e.target.value })}
-                                    placeholder="+52 (81) ..."
+                                    onChange={(e) => setContactConfig({ ...contactConfig, phone: formatPhone(e.target.value) })}
+                                    placeholder="(352) 100-4997"
                                     className="bg-zinc-50 border-zinc-200 text-zinc-900"
                                 />
                             </div>
