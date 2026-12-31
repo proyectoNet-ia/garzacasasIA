@@ -56,6 +56,7 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
     } | null>(null)
     const { limits, checkCanUploadImages, planName } = useSubscriptionLimits()
     const imagesUnlimited = isUnlimitedLimit(limits.images_per_property)
+    const isModerationBlocked = initialData?.moderation_status === 'blocked'
 
     const [formData, setFormData] = useState<{
         title: string
@@ -442,6 +443,7 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
                 .upsert({
                     id: initialData?.id,
                     ...propertyPayload,
+                    status: isModerationBlocked ? 'draft' : formData.status,
                     price: parseFloat(formData.price.toString()) || 0,
                     features: {
                         ...formData.features,
@@ -453,7 +455,7 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
                     },
                     latitude: formData.latitude ? parseFloat(formData.latitude.toString()) : null,
                     longitude: formData.longitude ? parseFloat(formData.longitude.toString()) : null,
-                    agent_id: user.id,
+                    agent_id: initialData?.agent_id || user.id,
                     updated_at: new Date().toISOString()
                 })
 
@@ -549,6 +551,26 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
                             <p className="text-xs text-zinc-500 font-medium">Define los datos comerciales esenciales de la publicación</p>
                         </div>
 
+                        {isModerationBlocked && (
+                            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2 text-sm">
+                                <p className="font-bold text-red-900">
+                                    Publicación inhabilitada por Administración
+                                </p>
+                                {initialData?.moderation_reason && (
+                                    <p className="text-red-800 text-xs leading-relaxed">
+                                        Motivo: {initialData.moderation_reason}
+                                    </p>
+                                )}
+                                <p className="text-red-700 text-xs">
+                                    Corrige la información y responde el ticket en{' '}
+                                    <a href="/dashboard/support" className="font-bold underline">
+                                        Soporte Técnico
+                                    </a>{' '}
+                                    para que el administrador corrobore los cambios y la rehabilite.
+                                </p>
+                            </div>
+                        )}
+
                         <div className="space-y-2">
                             <Label htmlFor="title" className="text-zinc-900 font-bold">Título del Inmueble</Label>
                             <Input
@@ -627,8 +649,11 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
                         <div className="space-y-2">
                             <Label className="text-zinc-900 font-bold">Estado de la Publicación</Label>
                             <Select
-                                value={formData.status}
-                                onValueChange={(val) => setFormData({ ...formData, status: val })}
+                                value={isModerationBlocked ? 'draft' : formData.status}
+                                onValueChange={(val) => {
+                                    if (!isModerationBlocked) setFormData({ ...formData, status: val })
+                                }}
+                                disabled={isModerationBlocked}
                             >
                                 <SelectTrigger className="bg-zinc-50 border-zinc-200 text-zinc-900 h-11">
                                     <SelectValue />
@@ -643,7 +668,9 @@ export function PropertyForm({ initialData, onSuccess, onCancel }: PropertyFormP
                                     <SelectItem value="draft">
                                         <span className="flex items-center gap-2">
                                             <span className="h-2 w-2 rounded-full bg-zinc-400 inline-block" />
-                                            Borrador — solo tú lo ves
+                                            {isModerationBlocked
+                                                ? 'Inhabilitada — pendiente de aprobación del Admin'
+                                                : 'Borrador — solo tú lo ves'}
                                         </span>
                                     </SelectItem>
                                     <SelectItem value="sold">

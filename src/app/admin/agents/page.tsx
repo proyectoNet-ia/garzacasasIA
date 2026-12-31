@@ -1,8 +1,10 @@
-import { createClient } from '@/lib/supabase-server'
+import { createClient, createServiceClient } from '@/lib/supabase-server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Users, Crown, Building2, UserCheck, Shield, Ban } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { AgentActions } from '@/components/admin/AgentActions'
+
+export const dynamic = 'force-dynamic'
 
 export default async function AdminAgents() {
     const supabase = await createClient()
@@ -10,23 +12,41 @@ export default async function AdminAgents() {
         data: { user: currentUser },
     } = await supabase.auth.getUser()
 
-    // Selección explícita de columnas necesarias (con respaldo si la migración de `status` aún no se ejecuta)
-    let { data: agents, error: agentsQueryError } = await supabase
-        .from('profiles')
-        .select('id, full_name, email, role, status, subscription_plan, created_at, properties(count)')
-        .in('role', ['agent', 'admin'])
-        .order('created_at', { ascending: false })
+    const serviceSupabase = createServiceClient()
 
-    if (agentsQueryError) {
-        const fallback = await supabase
+    // Consultas separadas para evitar relación ambigua PostgREST entre profiles y properties (agent_id vs moderated_by)
+    const [profilesRes, propertiesRes] = await Promise.all([
+        serviceSupabase
             .from('profiles')
-            .select('id, full_name, email, role, subscription_plan, created_at, properties(count)')
+            .select('id, full_name, email, role, status, subscription_plan, created_at')
+            .in('role', ['agent', 'admin'])
+            .order('created_at', { ascending: false }),
+        serviceSupabase
+            .from('properties')
+            .select('agent_id'),
+    ])
+
+    let agents = profilesRes.data
+    if (profilesRes.error) {
+        const fallback = await serviceSupabase
+            .from('profiles')
+            .select('id, full_name, email, role, subscription_plan, created_at')
             .in('role', ['agent', 'admin'])
             .order('created_at', { ascending: false })
         agents = (fallback.data as any) || []
     }
 
-    const agentsList: any[] = agents || []
+    const propCountByAgent: Record<string, number> = {}
+    ;(propertiesRes.data || []).forEach((p: { agent_id: string | null }) => {
+        if (p.agent_id) {
+            propCountByAgent[p.agent_id] = (propCountByAgent[p.agent_id] || 0) + 1
+        }
+    })
+
+    const agentsList: any[] = (agents || []).map((a: any) => ({
+        ...a,
+        properties: [{ count: propCountByAgent[a.id] || 0 }],
+    }))
 
     // Compute summary stats
     const totalAgents = agentsList.filter((a: any) => a.role === 'agent').length

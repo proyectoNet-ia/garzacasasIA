@@ -10,11 +10,13 @@ import {
 } from 'lucide-react'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import { Button } from '@/components/ui/button'
+import { createClient } from '@/lib/supabase-client'
 import { cn } from '@/lib/utils'
 
 interface AdminSidebarProps {
     fullName: string | null
     email: string | undefined
+    initialPendingTicketsCount?: number
 }
 
 interface AdminMenuItem {
@@ -28,26 +30,57 @@ interface AdminMenuItem {
 
 const MENU_ITEMS: AdminMenuItem[] = [
     { icon: ArrowLeftRight, label: 'Vista Agente', href: '/dashboard', badge: 'Panel', isSpecial: true, description: 'Ir al panel principal' },
-    { icon: ShieldCheck, label: 'Resumen', href: '/admin', badge: null },
-    { icon: DollarSign, label: 'Ventas', href: '/admin/sales', badge: null },
-    { icon: Sparkles, label: 'Paquetes', href: '/admin/packages', badge: null },
-    { icon: Building2, label: 'Propiedades', href: '/admin/my-properties', badge: 'Ilimitadas' },
-    { icon: User, label: 'Mi Perfil', href: '/admin/profile', badge: null },
-    { icon: Users, label: 'Agentes', href: '/admin/agents', badge: null },
-    { icon: Building, label: 'Global', href: '/admin/all-properties', badge: null },
-    { icon: LifeBuoy, label: 'Soporte', href: '/admin/support', badge: null },
-    { icon: FileText, label: 'CMS', href: '/admin/cms', badge: null },
-    { icon: BarChart3, label: 'Analytics', href: '/admin/analytics', badge: null },
-    { icon: Settings, label: 'Configuración', href: '/admin/settings', badge: null },
+    { icon: ShieldCheck, label: 'Resumen', href: '/admin', badge: null, description: 'Vista general' },
+    { icon: DollarSign, label: 'Ventas', href: '/admin/sales', badge: null, description: 'Pagos y cierres' },
+    { icon: Sparkles, label: 'Paquetes', href: '/admin/packages', badge: null, description: 'Planes y precios' },
+    { icon: Building2, label: 'Propiedades', href: '/admin/my-properties', badge: 'Ilimitadas', description: 'Mis inmuebles' },
+    { icon: User, label: 'Mi Perfil', href: '/admin/profile', badge: null, description: 'Datos de cuenta' },
+    { icon: Users, label: 'Agentes', href: '/admin/agents', badge: null, description: 'Cuentas y roles' },
+    { icon: Building, label: 'Catálogo Global', href: '/admin/all-properties', badge: null, description: 'Moderar inmuebles' },
+    { icon: LifeBuoy, label: 'Soporte', href: '/admin/support', badge: null, description: 'Tickets y dudas' },
+    { icon: FileText, label: 'CMS', href: '/admin/cms', badge: null, description: 'Portada, logos y SEO' },
+    { icon: BarChart3, label: 'Analytics', href: '/admin/analytics', badge: null, description: 'Vistas y leads' },
+    { icon: Settings, label: 'Configuración', href: '/admin/settings', badge: null, description: 'Contacto y ajustes' },
 ]
 
-export function AdminSidebar({ fullName, email }: AdminSidebarProps) {
+export function AdminSidebar({ fullName, email, initialPendingTicketsCount = 0 }: AdminSidebarProps) {
     const pathname = usePathname()
     const [mobileOpen, setMobileOpen] = useState(false)
+    const [pendingTickets, setPendingTickets] = useState(initialPendingTicketsCount)
+    const [supabase] = useState(() => createClient())
 
     useEffect(() => {
         setMobileOpen(false)
     }, [pathname])
+
+    useEffect(() => {
+        let active = true
+        const fetchPendingCount = async () => {
+            const { count } = await supabase
+                .from('support_tickets')
+                .select('id', { count: 'exact', head: true })
+                .in('status', ['open', 'in_progress'])
+            if (active && typeof count === 'number') {
+                setPendingTickets(count)
+            }
+        }
+
+        const channel = supabase
+            .channel('admin-support-tickets-count')
+            .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'support_tickets' },
+                () => {
+                    fetchPendingCount()
+                }
+            )
+            .subscribe()
+
+        return () => {
+            active = false
+            supabase.removeChannel(channel)
+        }
+    }, [supabase])
 
     const userInitial = fullName?.charAt(0) || email?.charAt(0) || 'A'
 
@@ -88,7 +121,7 @@ export function AdminSidebar({ fullName, email }: AdminSidebarProps) {
                             key={item.href}
                             href={item.href}
                             className={cn(
-                                'flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors group',
+                                'flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors group',
                                 item.isSpecial
                                     ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 mb-4 border border-indigo-100'
                                     : isActive
@@ -105,11 +138,11 @@ export function AdminSidebar({ fullName, email }: AdminSidebarProps) {
                                             ? 'text-blue-600'
                                             : 'text-zinc-400 group-hover:text-blue-600'
                                 )} />
-                                <div className="flex flex-col items-start leading-tight flex-1 min-w-0">
-                                    <span className="truncate w-full">{item.label}</span>
+                                <div className="flex flex-col items-start flex-1 min-w-0">
+                                    <span className="truncate w-full leading-snug">{item.label}</span>
                                     {item.description && (
                                         <span className={cn(
-                                            'text-[9px] font-medium opacity-60 leading-none mt-0.5 truncate w-full',
+                                            'text-[10px] font-medium opacity-70 leading-snug mt-0.5 truncate w-full',
                                             item.isSpecial ? 'text-indigo-600' : 'text-zinc-500'
                                         )}>
                                             {item.description}
@@ -117,7 +150,14 @@ export function AdminSidebar({ fullName, email }: AdminSidebarProps) {
                                     )}
                                 </div>
                             </div>
-                            {item.badge && (
+                            {item.href === '/admin/support' && pendingTickets > 0 ? (
+                                <span
+                                    title={`${pendingTickets} ticket${pendingTickets === 1 ? '' : 's'} pendiente${pendingTickets === 1 ? '' : 's'}`}
+                                    className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black shadow-sm shadow-red-600/30 shrink-0"
+                                >
+                                    {pendingTickets > 99 ? '99+' : pendingTickets}
+                                </span>
+                            ) : item.badge && (
                                 <span className={cn(
                                     'text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0',
                                     item.isSpecial ? 'bg-indigo-600 text-white' : 'bg-blue-100 text-blue-700'

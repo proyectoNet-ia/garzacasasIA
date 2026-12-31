@@ -55,11 +55,20 @@ export default function ListingsPage() {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) return
 
-        const { data } = await supabase
+        let { data, error } = await supabase
             .from('properties')
-            .select('id, title, description, location, price, property_type, listing_type, status, main_image_url, images, features, municipio_clave, latitude, longitude, created_at')
+            .select('id, title, description, location, price, property_type, listing_type, status, moderation_status, moderation_reason, moderation_ticket_id, main_image_url, images, features, municipio_clave, latitude, longitude, created_at')
             .eq('agent_id', user.id)
             .order(sortBy, { ascending: sortDir === 'asc' })
+
+        if (error) {
+            const fallback = await supabase
+                .from('properties')
+                .select('id, title, description, location, price, property_type, listing_type, status, main_image_url, images, features, municipio_clave, latitude, longitude, created_at')
+                .eq('agent_id', user.id)
+                .order(sortBy, { ascending: sortDir === 'asc' })
+            data = fallback.data as any
+        }
 
         if (data) setProperties(data)
         setLoading(false)
@@ -302,10 +311,11 @@ export default function ListingsPage() {
                                             <div className="absolute top-1 left-1">
                                                 <Badge className={cn(
                                                     "px-1.5 py-0 text-[8px] font-bold uppercase tracking-tighter border-0",
-                                                    property.status === 'active' ? "bg-green-500 text-white" :
-                                                        property.status === 'sold' ? "bg-red-500 text-white" : "bg-zinc-500 text-white"
+                                                    property.moderation_status === 'blocked' ? "bg-red-600 text-white" :
+                                                        property.status === 'active' ? "bg-green-500 text-white" :
+                                                            property.status === 'sold' ? "bg-red-500 text-white" : "bg-zinc-500 text-white"
                                                 )}>
-                                                    {property.status === 'active' ? 'OK' : property.status === 'sold' ? 'VENDIDO' : 'OFF'}
+                                                    {property.moderation_status === 'blocked' ? 'BLOQ' : property.status === 'active' ? 'OK' : property.status === 'sold' ? 'VENDIDO' : 'OFF'}
                                                 </Badge>
                                             </div>
                                         </div>
@@ -391,13 +401,24 @@ export default function ListingsPage() {
                                                 {formatPrice(property.price)}
                                             </td>
                                             <td className="px-6 py-4">
-                                                <Badge className={cn(
-                                                    "rounded-full px-3 py-0.5 text-[10px] font-bold border-0",
-                                                    property.status === 'active' ? "bg-green-100 text-green-700" :
-                                                        property.status === 'sold' ? "bg-red-100 text-red-700" : "bg-zinc-100 text-zinc-700"
-                                                )}>
-                                                    {property.status === 'active' ? 'Disponible' : property.status === 'sold' ? 'Vendido' : 'Borrador'}
-                                                </Badge>
+                                                {property.moderation_status === 'blocked' ? (
+                                                    <div className="space-y-1">
+                                                        <Badge className="rounded-full px-3 py-0.5 text-[10px] font-bold border-0 bg-red-100 text-red-700">
+                                                            Bloqueada por Admin
+                                                        </Badge>
+                                                        <Link href="/dashboard/support" className="block text-[11px] font-semibold text-blue-600 hover:underline">
+                                                            Ver motivo / Ticket →
+                                                        </Link>
+                                                    </div>
+                                                ) : (
+                                                    <Badge className={cn(
+                                                        "rounded-full px-3 py-0.5 text-[10px] font-bold border-0",
+                                                        property.status === 'active' ? "bg-green-100 text-green-700" :
+                                                            property.status === 'sold' ? "bg-red-100 text-red-700" : "bg-zinc-100 text-zinc-700"
+                                                    )}>
+                                                        {property.status === 'active' ? 'Disponible' : property.status === 'sold' ? 'Vendido' : 'Borrador'}
+                                                    </Badge>
+                                                )}
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <DropdownMenu>

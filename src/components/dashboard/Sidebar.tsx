@@ -30,6 +30,7 @@ export function DashboardSidebar() {
     const [collapsed, setCollapsed] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
     const [profile, setProfile] = useState<any>(null)
+    const [pendingSupportCount, setPendingSupportCount] = useState(0)
     const [loading, setLoading] = useState(true)
     const supabase = createClient()
 
@@ -41,27 +42,41 @@ export function DashboardSidebar() {
     useEffect(() => {
         let propertiesChannel: any;
         let profileChannel: any;
+        let supportChannel: any;
 
         async function fetchProfile() {
             const { data: { user } } = await supabase.auth.getUser()
             if (user) {
-                // Initial Fetch (columnas explícitas)
-                const { data: profileData } = await supabase
-                    .from('profiles')
-                    .select('id, full_name, email, subscription_plan, is_unlimited, role')
-                    .eq('id', user.id)
-                    .single()
-
                 const fetchCount = async () => {
                     const { count } = await supabase
                         .from('properties')
-                        .select('*', { count: 'exact', head: true })
+                        .select('id', { count: 'exact', head: true })
                         .eq('agent_id', user.id)
                     return count || 0
                 }
 
-                const count = await fetchCount()
+                const fetchSupportCount = async () => {
+                    const { count } = await supabase
+                        .from('support_tickets')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('agent_id', user.id)
+                        .in('status', ['open', 'in_progress'])
+                    return count || 0
+                }
+
+                // Initial Fetch (columnas explícitas en paralelo)
+                const [{ data: profileData }, count, supportCount] = await Promise.all([
+                    supabase
+                        .from('profiles')
+                        .select('id, full_name, email, subscription_plan, is_unlimited, role')
+                        .eq('id', user.id)
+                        .single(),
+                    fetchCount(),
+                    fetchSupportCount(),
+                ])
+
                 setProfile({ ...profileData, properties_count: count, email: user.email })
+                setPendingSupportCount(supportCount)
 
                 // Real-time Subscription para properties
                 propertiesChannel = supabase
@@ -102,6 +117,24 @@ export function DashboardSidebar() {
                         }
                     )
                     .subscribe()
+
+                // Real-time Subscription para tickets de soporte del agente
+                supportChannel = supabase
+                    .channel(`support-count-sync-${user.id}`)
+                    .on(
+                        'postgres_changes',
+                        {
+                            event: '*',
+                            schema: 'public',
+                            table: 'support_tickets',
+                            filter: `agent_id=eq.${user.id}`
+                        },
+                        async () => {
+                            const newSupportCount = await fetchSupportCount()
+                            setPendingSupportCount(newSupportCount)
+                        }
+                    )
+                    .subscribe()
             }
             setLoading(false)
         }
@@ -111,6 +144,7 @@ export function DashboardSidebar() {
         return () => {
             if (propertiesChannel) supabase.removeChannel(propertiesChannel)
             if (profileChannel) supabase.removeChannel(profileChannel)
+            if (supportChannel) supabase.removeChannel(supportChannel)
         }
     }, [supabase])
 
@@ -144,7 +178,12 @@ export function DashboardSidebar() {
             icon: Crown,
             badge: profile?.role === 'admin' || profile?.is_unlimited ? 'Ilimitado' : (profile?.subscription_plan || 'Básico')
         },
-        { label: 'Soporte', href: '/dashboard/support', icon: LifeBuoy, badge: null },
+        {
+            label: 'Soporte',
+            href: '/dashboard/support',
+            icon: LifeBuoy,
+            badge: pendingSupportCount > 0 ? `${pendingSupportCount > 99 ? '99+' : pendingSupportCount}` : null
+        },
     ]
 
     if (profile?.role === 'admin') {
