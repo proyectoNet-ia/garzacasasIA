@@ -27,7 +27,7 @@ interface AdminMenuItem {
 }
 
 const MENU_ITEMS: AdminMenuItem[] = [
-    { icon: ArrowLeftRight, label: 'Regresar al CMS', href: '/dashboard', badge: 'Agente', isSpecial: true, description: 'Vista de Agente' },
+    { icon: ArrowLeftRight, label: 'Vista Agente', href: '/dashboard', badge: 'Panel', isSpecial: true, description: 'Ir al panel principal' },
     { icon: ShieldCheck, label: 'Resumen', href: '/admin', badge: null },
     { icon: DollarSign, label: 'Ventas', href: '/admin/sales', badge: null },
     { icon: Sparkles, label: 'Paquetes', href: '/admin/packages', badge: null },
@@ -96,7 +96,7 @@ export function AdminSidebar({ fullName, email }: AdminSidebarProps) {
                                         : 'text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900'
                             )}
                         >
-                            <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
                                 <Icon className={cn(
                                     'h-5 w-5 shrink-0',
                                     item.isSpecial
@@ -105,11 +105,11 @@ export function AdminSidebar({ fullName, email }: AdminSidebarProps) {
                                             ? 'text-blue-600'
                                             : 'text-zinc-400 group-hover:text-blue-600'
                                 )} />
-                                <div className="flex flex-col items-start leading-tight min-w-0">
-                                    <span className="whitespace-nowrap truncate">{item.label}</span>
+                                <div className="flex flex-col items-start leading-tight flex-1 min-w-0">
+                                    <span className="truncate w-full">{item.label}</span>
                                     {item.description && (
                                         <span className={cn(
-                                            'text-[9px] font-medium opacity-60 leading-none mt-0.5 whitespace-nowrap',
+                                            'text-[9px] font-medium opacity-60 leading-none mt-0.5 truncate w-full',
                                             item.isSpecial ? 'text-indigo-600' : 'text-zinc-500'
                                         )}>
                                             {item.description}
